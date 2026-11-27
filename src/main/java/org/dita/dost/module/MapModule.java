@@ -13,12 +13,8 @@ import static net.sf.saxon.s9api.streams.Steps.attribute;
 import static org.dita.dost.util.Configuration.configuration;
 import static org.dita.dost.util.Constants.*;
 
-import com.fasterxml.jackson.core.exc.StreamReadException;
-import com.fasterxml.jackson.databind.DatabindException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -31,17 +27,18 @@ import org.dita.dost.exception.DITAOTException;
 import org.dita.dost.module.filter.MapBranchFilterModule;
 import org.dita.dost.pipeline.AbstractPipelineInput;
 import org.dita.dost.pipeline.AbstractPipelineOutput;
-import org.dita.dost.util.Configuration;
 import org.dita.dost.util.DitaUtils;
 import org.dita.dost.util.Job.FileInfo;
-import org.dita.dost.util.KeyScope;
 
 public class MapModule extends AbstractPipelineModuleImpl {
 
-  private final Predicate<FileInfo> fileInfoFilter = fi ->
-    DitaUtils.isDitaMap(fi) && (fi.isInput() || fi.isResourceOnly());
+  private final Predicate<FileInfo> fileInfoFilter = fi -> {
+//    return DitaUtils.isDitaMap(fi) && (fi.isInput() || fi.isResourceOnly());
+    return DitaUtils.isDitaMap(fi) && (fi.isInput() || fi.isInputResource());
+  };
 
   private int maxIterationCount;
+  private MaprefModule maprefModule;
   private List<AbstractPipelineModuleImpl> modules;
 
   private void init(AbstractPipelineInput input) throws DITAOTException {
@@ -64,15 +61,12 @@ public class MapModule extends AbstractPipelineModuleImpl {
 
     modules = new ArrayList<>();
 
-    //              unless:set="preprocess.map-profile.skip"
-    //              if:true="${map.filter-on-parse}">
     if (!skipMapProfile && filterOnParse) {
       var profileModule = new ProfileModule();
       profileModule.setFileInfoFilter(fileInfoFilter);
       modules.add(profileModule);
     }
 
-    //              unless:set="preprocess.branch-filter.skip"/>
     if (!skipBranchFilter) {
       var mapBranchFilterModule = new MapBranchFilterModule();
       // TODO
@@ -80,23 +74,22 @@ public class MapModule extends AbstractPipelineModuleImpl {
       modules.add(mapBranchFilterModule);
     }
 
-    //              unless:set="preprocess.keyref.skip">
     if (!skipKeyref) {
       var keyrefModule = new KeyrefModule();
-      try {
-        var keySpaceFile = job.tempDirURI.resolve(".key-space.xml");
-        logger.info("Reading " + keySpaceFile);
-        var keySpace = job.getStore().getImmutableNode(keySpaceFile);
-        keyrefModule.readKeyScope(keySpace);
-      } catch (IOException e) {
-        throw new DITAOTException("Failed to read key space: " + e.getMessage(), e);
-      }
+      // XXX: No need to read initial key space anymore because we're reusing the same module
+      //      try {
+      //        var keySpaceFile = job.tempDirURI.resolve(".key-space.xml");
+      //        logger.info("Reading " + keySpaceFile);
+      //        var keySpace = job.getStore().getImmutableNode(keySpaceFile);
+      //        keyrefModule.readKeyScope(keySpace);
+      //      } catch (IOException e) {
+      //        throw new DITAOTException("Failed to read key space: " + e.getMessage(), e);
+      //      }
       keyrefModule.setFileInfoFilter(fileInfoFilter);
       modules.add(keyrefModule);
     }
 
-    //              unless:set="preprocess.mapref.skip"> Handled by Ant
-    var maprefModule = new MaprefModule();
+    maprefModule = new MaprefModule();
     maprefModule.setFileInfoFilter(fileInfoFilter);
     modules.add(maprefModule);
 
@@ -113,16 +106,20 @@ public class MapModule extends AbstractPipelineModuleImpl {
   public AbstractPipelineOutput execute(final AbstractPipelineInput input) throws DITAOTException {
     init(input);
 
+    logger.info("Running {}", maprefModule.getClass().getSimpleName());
+    maprefModule.execute(input);
+    maprefModule.reset();
+
     for (int i = 0; i < maxIterationCount; i++) {
-      if (!hasUnresolvedKeyrefs()) {
-        logger.debug("No topicref with @keyref, stop iteration");
-        return null;
-      }
       logger.info("Run map module iteration {}", i + 1);
       for (AbstractPipelineModuleImpl module : modules) {
         logger.info("Running {}", module.getClass().getSimpleName());
         // TODO: keep track which files still have something to process and only process them
         module.execute(input);
+      }
+      if (!hasUnresolvedKeyrefs()) {
+        logger.warn("No topicref with @keyref and no @href, stop iteration");
+        return null;
       }
       modules.forEach(AbstractPipelineModule::reset);
     }
