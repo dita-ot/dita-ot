@@ -17,47 +17,48 @@ import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import java.io.IOException;
 import java.io.InputStream;
+import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-public class ProjectBuilderTest {
+@ParameterizedClass
+@EnumSource(ProjectBuilderTest.Format.class)
+public record ProjectBuilderTest(Format format) {
+  public enum Format {
+    JSON("json", new ObjectMapper()),
+    YAML("yaml", new YAMLMapper());
 
-  private final ObjectReader jsonReader = new ObjectMapper()
-    .readerFor(ProjectBuilder.class)
-    .with(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY);
-  private final ObjectReader yamlReader = new YAMLMapper()
-    .readerFor(ProjectBuilder.class)
-    .with(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY);
+    final String extension;
+    final ObjectReader reader;
 
-  @ParameterizedTest
-  @ValueSource(strings = { "simple", "common", "product", "root", "minimal", "multiple" })
-  public void deserializeJson(final String name) throws IOException {
-    try (InputStream in = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/" + name + ".json")) {
-      jsonReader.readValue(in);
-    }
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output", "invalid_missing_transtype" })
-  public void deserializeJson_validationFails(final String name) throws IOException {
-    try (InputStream in = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/" + name + ".json")) {
-      assertThrows(JsonMappingException.class, () -> jsonReader.readValue(in));
+    Format(String extension, ObjectMapper mapper) {
+      this.extension = extension;
+      this.reader = mapper.readerFor(ProjectBuilder.class).with(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY);
     }
   }
 
   @ParameterizedTest
   @ValueSource(strings = { "simple", "common", "product", "root", "minimal", "multiple" })
-  public void deserializeYaml(final String name) throws IOException {
-    try (InputStream in = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/" + name + ".yaml")) {
-      yamlReader.readValue(in);
+  public void deserialize_success(final String name) throws IOException {
+    try (
+      InputStream in = getClass()
+        .getClassLoader()
+        .getResourceAsStream("org/dita/dost/project/" + name + "." + format().extension)
+    ) {
+      format().reader.readValue(in);
     }
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output", "invalid_missing_transtype" })
-  public void deserializeYaml_validationFails(final String name) throws IOException {
-    try (InputStream in = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/" + name + ".yaml")) {
-      assertThrows(JsonMappingException.class, () -> yamlReader.readValue(in));
+  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output", "invalid_missing_transtype", "invalid_missing_param_value" })
+  public void deserialize_failure(final String name) throws IOException {
+    try (
+      InputStream in = getClass()
+        .getClassLoader()
+        .getResourceAsStream("org/dita/dost/project/" + name + "." + format().extension)
+    ) {
+      assertThrows(JsonMappingException.class, () -> format().reader.readValue(in));
     }
   }
 }

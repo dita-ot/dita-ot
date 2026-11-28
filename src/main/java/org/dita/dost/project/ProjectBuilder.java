@@ -90,6 +90,9 @@ public class ProjectBuilder {
       @JsonProperty("path") URI path
     ) {
       public Param {
+        if (value == null && href == null && path == null) {
+          throw new IllegalArgumentException("missing required key \"href\", \"path\", or \"value\"");
+        }
         validateURI(href);
       }
     }
