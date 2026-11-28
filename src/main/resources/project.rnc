@@ -53,8 +53,7 @@ element profile { ditaval+ }
 ditaval =
   ## DITAVAL profile resource
   element ditaval {
-    attribute href { xsd:anyURI { minLength = "1" } }?,
-    text
+    attribute href { xsd:anyURI { minLength = "1" } }
   }
 
 publication =
