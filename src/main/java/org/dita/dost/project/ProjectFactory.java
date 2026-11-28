@@ -11,6 +11,7 @@ package org.dita.dost.project;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import com.google.common.annotations.VisibleForTesting;
@@ -63,7 +64,7 @@ public class ProjectFactory {
       } else {
         throw new IOException(String.format("Failed to read project file %s: %s", file, e.getLocalizedMessage()), e);
       }
-    } catch (ValueInstantiationException e) {
+    } catch (ValueInstantiationException | MismatchedInputException e) {
       var msg = e.getMessage();
       if (e.getCause() instanceof IllegalArgumentException cause) {
         msg = cause.getLocalizedMessage();

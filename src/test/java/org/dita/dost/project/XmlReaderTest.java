@@ -16,6 +16,8 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xml.sax.SAXException;
 
 public class XmlReaderTest {
@@ -108,15 +110,14 @@ public class XmlReaderTest {
     );
   }
 
-  @Test
-  public void deserializeXml_validationFails() throws IOException, SAXException {
+  @ParameterizedTest
+  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output" })
+  public void deserializeXml_validationFails(String name) throws IOException, SAXException {
     assertThrows(
       SAXException.class,
       () -> {
         try (
-          InputStream input = getClass()
-            .getClassLoader()
-            .getResourceAsStream("org/dita/dost/project/invalid_input_href.xml")
+          InputStream input = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/" + name + ".xml")
         ) {
           xmlReader.read(input, null);
         }

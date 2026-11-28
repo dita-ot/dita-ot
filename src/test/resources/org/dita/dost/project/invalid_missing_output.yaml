@@ -1,0 +1,6 @@
+---
+deliverables:
+- context:
+    input: "site.ditamap"
+  publication:
+    transtype: "html5"

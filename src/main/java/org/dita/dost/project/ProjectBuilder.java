@@ -43,28 +43,14 @@ public class ProjectBuilder {
     this.contexts = contexts;
   }
 
-  public record Deliverable(String name, String id, Context context, URI output, Publication publication) {
-    @JsonCreator
-    public Deliverable(
-      @JsonProperty("name") String name,
-      @JsonProperty("id") String id,
-      @JsonProperty("context") Context context,
-      @JsonProperty("output") URI output,
-      @JsonProperty("publication") Publication publication
-    ) {
-      this.name = name;
-      this.id = id;
-      this.context = context;
-      this.output = output;
-      this.publication = publication;
-    }
-
-    public record Profile(List<URI> ditavals) {
-      @JsonCreator
-      public Profile(@JsonProperty("ditavals") List<URI> ditavals) {
-        this.ditavals = ditavals;
-      }
-    }
+  public record Deliverable(
+    @JsonProperty("name") String name,
+    @JsonProperty("id") String id,
+    @JsonProperty("context") Context context,
+    @JsonProperty(value = "output", required = true) URI output,
+    @JsonProperty("publication") Publication publication
+  ) {
+    public record Profile(@JsonProperty("ditavals") List<URI> ditavals) {}
   }
 
   public record Context(
@@ -75,6 +61,9 @@ public class ProjectBuilder {
     @JsonProperty("profiles") Deliverable.Profile profiles
   ) {
     public Context {
+      if (idref == null && input == null) {
+        throw new IllegalArgumentException("missing required key \"input\"");
+      }
       if (input != null) {
         input.forEach(ProjectBuilder::validateURI);
       }
@@ -82,32 +71,20 @@ public class ProjectBuilder {
   }
 
   public record Publication(
-    String name,
-    String id,
-    String idref,
-    String transtype,
-    List<Param> params,
-    Deliverable.Profile profiles
+    @JsonProperty("name") String name,
+    @JsonProperty("id") String id,
+    @JsonProperty("idref") String idref,
+    @JsonProperty("transtype") String transtype,
+    @JsonProperty("params") List<Param> params,
+    @JsonProperty("profiles") Deliverable.Profile profiles
   ) {
-    @JsonCreator
-    public Publication(
-      @JsonProperty("name") String name,
-      @JsonProperty("id") String id,
-      @JsonProperty("idref") String idref,
-      @JsonProperty("transtype") String transtype,
-      @JsonProperty("params") List<Param> params,
-      @JsonProperty("profiles") Deliverable.Profile profiles
-    ) {
-      this.name = name;
-      this.id = id;
-      this.idref = idref;
-      this.transtype = transtype;
-      this.params = params;
-      this.profiles = profiles;
+    public Publication {
+      if (idref == null && transtype == null) {
+        throw new IllegalArgumentException("missing required key \"input\"");
+      }
     }
-
     public record Param(
-      @JsonProperty("name") String name,
+      @JsonProperty(value = "name", required = true) String name,
       @JsonProperty("value") String value,
       @JsonProperty("href") URI href,
       @JsonProperty("path") URI path
@@ -121,7 +98,7 @@ public class ProjectBuilder {
   private static void validateURI(URI href) {
     if (href != null && href.toString().isEmpty()) {
       throw new IllegalArgumentException(
-        "value of attribute \"href\" is invalid; must be a URI with length at least 1 (actual length was 0)"
+        "value of key \"href\" is invalid; must be a URI with length at least 1 (actual length was 0)"
       );
     }
   }
