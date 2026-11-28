@@ -80,7 +80,7 @@ public class ProjectBuilder {
   ) {
     public Publication {
       if (idref == null && transtype == null) {
-        throw new IllegalArgumentException("missing required key \"input\"");
+        throw new IllegalArgumentException("missing required key \"transtype\"");
       }
     }
     public record Param(

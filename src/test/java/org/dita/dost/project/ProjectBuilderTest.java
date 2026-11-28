@@ -38,7 +38,7 @@ public class ProjectBuilderTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output" })
+  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output", "invalid_missing_transtype" })
   public void deserializeJson_validationFails(final String name) throws IOException {
     try (InputStream in = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/" + name + ".json")) {
       assertThrows(JsonMappingException.class, () -> jsonReader.readValue(in));
@@ -54,7 +54,7 @@ public class ProjectBuilderTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output" })
+  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output", "invalid_missing_transtype" })
   public void deserializeYaml_validationFails(final String name) throws IOException {
     try (InputStream in = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/" + name + ".yaml")) {
       assertThrows(JsonMappingException.class, () -> yamlReader.readValue(in));

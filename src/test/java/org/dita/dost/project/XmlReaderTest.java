@@ -111,7 +111,7 @@ public class XmlReaderTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output" })
+  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output", "invalid_missing_transtype" })
   public void deserializeXml_validationFails(String name) throws IOException, SAXException {
     assertThrows(
       SAXException.class,
