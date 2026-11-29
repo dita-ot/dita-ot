@@ -51,7 +51,11 @@ public record ProjectBuilderTest(Format format) {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "invalid_input_href", "invalid_missing_output", "invalid_missing_transtype", "invalid_missing_param_value" })
+  @ValueSource(
+    strings = {
+      "invalid_input_href", "invalid_missing_output", "invalid_missing_transtype", "invalid_missing_param_value",
+    }
+  )
   public void deserialize_failure(final String name) throws IOException {
     try (
       InputStream in = getClass()

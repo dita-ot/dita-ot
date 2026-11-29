@@ -16,33 +16,12 @@ import java.util.List;
 /**
  * Project file AST builder.
  */
-public class ProjectBuilder {
-
-  @JsonProperty("deliverables")
-  public List<Deliverable> deliverables;
-
-  @JsonProperty("includes")
-  public List<URI> includes;
-
-  @JsonProperty("publications")
-  public List<Publication> publications;
-
-  @JsonProperty("contexts")
-  public List<Context> contexts;
-
-  @JsonCreator
-  public ProjectBuilder(
-    @JsonProperty("deliverables") List<Deliverable> deliverables,
-    @JsonProperty("includes") List<URI> includes,
-    @JsonProperty("publications") List<Publication> publications,
-    @JsonProperty("contexts") List<Context> contexts
-  ) {
-    this.deliverables = deliverables;
-    this.includes = includes;
-    this.publications = publications;
-    this.contexts = contexts;
-  }
-
+public record ProjectBuilder(
+  @JsonProperty("deliverables") List<Deliverable> deliverables,
+  @JsonProperty("includes") List<URI> includes,
+  @JsonProperty("publications") List<Publication> publications,
+  @JsonProperty("contexts") List<Context> contexts
+) {
   public record Deliverable(
     @JsonProperty("name") String name,
     @JsonProperty("id") String id,
