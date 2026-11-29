@@ -1,7 +1,7 @@
 default namespace = "https://www.dita-ot.org/project"
 
 
-project = 
+project =
 ## Publication project
 element project { (includes | deliverable | publication | context)* }
 
@@ -29,7 +29,7 @@ context =
   }
 
 context-ref =
-  ## Publication reference
+  ## Context reference
   element context {
     attribute idref { xsd:NCName }
   }
@@ -46,7 +46,7 @@ output =
     attribute href { xsd:anyURI { minLength = "1" } }
   }
 
-profile = 
+profile =
 ## Filter and highlight profile
 element profile { ditaval+ }
 
