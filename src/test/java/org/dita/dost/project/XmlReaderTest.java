@@ -16,6 +16,8 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xml.sax.SAXException;
 
 public class XmlReaderTest {
@@ -31,8 +33,8 @@ public class XmlReaderTest {
   public void deserializeXmlSimple() throws IOException, SAXException {
     try (InputStream in = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/simple.xml")) {
       final ProjectBuilder project = xmlReader.read(in, URI.create("classpath:org/dita/dost/project/simple.xml"));
-      assertEquals(1, project.deliverables.size());
-      final ProjectBuilder.Deliverable deliverable = project.deliverables.get(0);
+      assertEquals(1, project.deliverables().size());
+      final ProjectBuilder.Deliverable deliverable = project.deliverables().get(0);
       assertEquals("Name", deliverable.name());
       assertEquals("site", deliverable.id());
       assertNotNull(deliverable.context());
@@ -52,9 +54,9 @@ public class XmlReaderTest {
       assertEquals("YES", publication.params().get(0).value());
       assertNull(publication.params().get(0).href());
       assertEquals("", publication.params().get(4).value());
-      assertTrue(project.includes.isEmpty());
-      assertTrue(project.publications.isEmpty());
-      assertTrue(project.contexts.isEmpty());
+      assertTrue(project.includes().isEmpty());
+      assertTrue(project.publications().isEmpty());
+      assertTrue(project.contexts().isEmpty());
     }
   }
 
@@ -63,19 +65,19 @@ public class XmlReaderTest {
     final ProjectBuilder project = xmlReader.read(
       getClass().getClassLoader().getResource("org/dita/dost/project/common.xml").toURI()
     );
-    assertTrue(project.deliverables.isEmpty());
-    assertTrue(project.includes.isEmpty());
-    assertEquals(1, project.contexts.size());
-    assertEquals(1, project.publications.size());
+    assertTrue(project.deliverables().isEmpty());
+    assertTrue(project.includes().isEmpty());
+    assertEquals(1, project.contexts().size());
+    assertEquals(1, project.publications().size());
   }
 
   @Test
   public void deserializeXmlProduct() throws IOException, SAXException {
     try (InputStream input = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/product.xml")) {
       final ProjectBuilder project = xmlReader.read(input, null);
-      assertEquals(1, project.deliverables.size());
-      assertEquals(0, project.publications.size());
-      assertEquals("common-sitePub2", project.deliverables.get(0).publication().idref());
+      assertEquals(1, project.deliverables().size());
+      assertEquals(0, project.publications().size());
+      assertEquals("common-sitePub2", project.deliverables().get(0).publication().idref());
     }
   }
 
@@ -83,7 +85,7 @@ public class XmlReaderTest {
   public void deserializeXmlMinimal() throws IOException, SAXException {
     try (InputStream input = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/minimal.xml")) {
       final ProjectBuilder project = xmlReader.read(input, null);
-      assertEquals(1, project.deliverables.size());
+      assertEquals(1, project.deliverables().size());
     }
   }
 
@@ -92,7 +94,7 @@ public class XmlReaderTest {
     try (InputStream input = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/foreign.xml")) {
       xmlReader.setLax(true);
       final ProjectBuilder project = xmlReader.read(input, null);
-      assertEquals(1, project.deliverables.size());
+      assertEquals(1, project.deliverables().size());
     }
   }
 
@@ -108,15 +110,18 @@ public class XmlReaderTest {
     );
   }
 
-  @Test
-  public void deserializeXml_validationFails() throws IOException, SAXException {
+  @ParameterizedTest
+  @ValueSource(
+    strings = {
+      "invalid_input_href", "invalid_missing_output", "invalid_missing_transtype", "invalid_missing_param_value",
+    }
+  )
+  public void deserializeXml_validationFails(String name) throws IOException, SAXException {
     assertThrows(
       SAXException.class,
       () -> {
         try (
-          InputStream input = getClass()
-            .getClassLoader()
-            .getResourceAsStream("org/dita/dost/project/invalid_input_href.xml")
+          InputStream input = getClass().getClassLoader().getResourceAsStream("org/dita/dost/project/" + name + ".xml")
         ) {
           xmlReader.read(input, null);
         }
