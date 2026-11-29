@@ -9,6 +9,7 @@
 package org.dita.dost.project;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.net.URI;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.List;
 /**
  * Project file AST builder.
  */
+@JsonIgnoreProperties("$schema")
 public record ProjectBuilder(
   @JsonProperty("deliverables") List<Deliverable> deliverables,
   @JsonProperty("includes") List<URI> includes,
