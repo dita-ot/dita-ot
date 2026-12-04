@@ -30,7 +30,7 @@ See the accompanying LICENSE file for applicable license.
          - If a target topic uses abstract, add a space between shortdesc's in the abstract
          - If the target topic does not have a shortdesc, do not fall back to shortdesc from another topic
 -->
-<!-- Refactoring completed March and April 2007. The code now contains 
+<!-- Refactoring completed March and April 2007. The code now contains
      numerous hooks that can be overridden using modes. Most noteworthy:
 mode="topicpull:inherit-attribute"
      Can be used to selectively modify how attributes are inherited on a specific element
@@ -45,7 +45,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
      -->
 <!-- 20090903 RDA: added <?ditaot gentext?> and <?ditaot linktext?> PIs for RFE 1367897.
                    Allows downstream processes to identify original text vs. generated link text. -->
-          
+
 <xsl:stylesheet version="3.0"
                 xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
                 xmlns:dita-ot="http://dita-ot.sourceforge.net/ns/201007/dita-ot"
@@ -72,7 +72,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
   <!-- Check whether the onlytopicinmap is turned on -->
   <!-- DITA-OT parameter onlytopic.in.map: 'false' or 'true' -->
   <xsl:param name="ONLYTOPICINMAP" as="xs:string" select="'false'"/>
-  
+
   <!-- Establish keys for the counting of figures, tables, and anything else -->
   <!-- To remove something from the figure count, create the same key in an override.
        Match all items to be excluded. Set the use attribute to 'exclude'. -->
@@ -82,23 +82,23 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
   <xsl:key name="count.topic.table"
            match="*[contains(@class, ' topic/table ')][*[contains(@class, ' topic/title ')]]"
            use="'include'"/>
-  
+
   <xsl:key name="count.topic.equations"
            match="*[contains(@class, ' equation-d/equation-block ')][*[contains(@class, ' equation-d/equation-number ')]]"
            use="'include'"/>
-  
+
   <xsl:key name="nontopicElementsById" match="*[@id][not(dita-ot:is-topic(.))]" use="@id"/>
   <xsl:key name="topicsById" match="*[contains(@class, ' topic/topic ')][@id]" use="@id"/>
 
   <!-- ========================
        Functions
        ======================== -->
-  
+
   <xsl:function name="dita-ot:get-inherited-attribute-value" as="xs:string?">
     <xsl:param name="context" as="element()"/>
     <xsl:param name="attributeName" as="xs:string"/>
     <xsl:param name="defaultValue" as="xs:string?"/>
-    
+
     <xsl:variable name="specifiedValue" as="xs:string?">
       <xsl:for-each select="$context">
         <xsl:call-template name="topicpull:inherit">
@@ -106,83 +106,83 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
         </xsl:call-template>
       </xsl:for-each>
     </xsl:variable>
-    <xsl:sequence 
-      select="if (exists($specifiedValue)) 
-      then $specifiedValue 
+    <xsl:sequence
+      select="if (exists($specifiedValue))
+      then $specifiedValue
       else $defaultValue"/>
   </xsl:function>
-  
+
   <xsl:function name="dita-ot:get-link-scope" as="xs:string?">
     <xsl:param name="context" as="element()"/>
     <xsl:sequence select="dita-ot:get-link-scope($context, ())"/>
   </xsl:function>
-  
+
   <xsl:function name="dita-ot:get-link-scope" as="xs:string?">
     <xsl:param name="context" as="element()"/>
     <xsl:param name="default" as="xs:string?"/>
-    <xsl:sequence 
+    <xsl:sequence
       select="dita-ot:get-inherited-attribute-value($context, 'scope', $default)"/>
   </xsl:function>
-  
+
   <xsl:function name="dita-ot:get-link-target-type" as="xs:string?">
     <xsl:param name="context" as="element()"/>
     <xsl:sequence select="dita-ot:get-link-target-type($context, ())"/>
   </xsl:function>
-  
+
   <xsl:function name="dita-ot:get-link-target-type" as="xs:string?">
     <xsl:param name="context" as="element()"/>
     <xsl:param name="default" as="xs:string?"/>
-    <xsl:sequence 
+    <xsl:sequence
       select="dita-ot:get-inherited-attribute-value($context, 'type', $default)"/>
   </xsl:function>
-  
+
   <xsl:function name="dita-ot:get-link-format" as="xs:string?">
     <xsl:param name="context" as="element()"/>
-    <xsl:sequence 
+    <xsl:sequence
       select="dita-ot:get-link-format($context, ())"/>
   </xsl:function>
-  
+
   <xsl:function name="dita-ot:get-link-format" as="xs:string?">
     <xsl:param name="context" as="element()"/>
     <xsl:param name="default" as="xs:string?"/>
-    <xsl:sequence 
+    <xsl:sequence
       select="dita-ot:get-inherited-attribute-value($context, 'format', $default)"/>
   </xsl:function>
-  
+
   <xsl:function name="dita-ot:is-link" as="xs:boolean">
     <xsl:param name="node"/>
     <xsl:sequence select="contains($node/@class,' topic/xref ') or
       ($node/@href and not(contains($node/@class,' delay-d/anchorkey ')) and (some $c in $link-classes satisfies contains($node/@class, $c)))"/>
   </xsl:function>
-  
-  <!-- Given a link element, attempt to resolve its @href 
+
+  <!-- Given a link element, attempt to resolve its @href
        to a document if scope is @local and @type is
        dita or ditamap.
-       
+
        @param linkElement The element making the link
        @return The referenced document or an empty sequence if
                the resource part of the URI (if any) cannot be
-               resolved. If there is no resouce part then the 
+               resolved. If there is no resouce part then the
                link element's own document is returned.
     -->
   <xsl:function name="dita-ot:getTargetDoc" as="document-node()?">
     <xsl:param name="linkElement" as="element()"/>
     <xsl:param name="baseContextElement" as="element()?"/>
-    
+
     <xsl:variable name="targetURI" as="xs:string?" select="$linkElement/@href"/>
     <xsl:choose>
       <xsl:when test="normalize-space($targetURI) = ''">
         <xsl:sequence select="()"/>
       </xsl:when>
       <xsl:otherwise>
-        <xsl:variable name="resourcePart" as="xs:string?" 
+        <xsl:variable name="resourcePart" as="xs:string?"
           select="tokenize($targetURI, '#')[1]"/>
         <xsl:variable name="scope" select="dita-ot:get-link-scope($linkElement, 'local')" as="xs:string"/>
         <xsl:variable name="format" select="dita-ot:get-link-format($linkElement, 'dita')" as="xs:string"/>
         <xsl:choose>
           <xsl:when test="not($scope = ('local'))">
             <!-- Not a local-scope link, don't resolve it.
-              
+
                  FIXME: For peer-scope references may need to actually do resolution
                         for cross-deliverable link key references. Not sure how that
                         is being handled in preprocessing.
@@ -197,7 +197,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
             <xsl:sequence select="root($linkElement)"/>
           </xsl:when>
           <xsl:otherwise>
-            
+
             <xsl:variable name="targetDoc" as="document-node()?"
               select="document($resourcePart, root(if(exists($baseContextElement)) then $baseContextElement else $linkElement))"/>
             <xsl:choose>
@@ -205,7 +205,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
                 <!-- Report the failure to resolve the URI -->
                 <xsl:apply-templates select="$linkElement" mode="ditamsg:missing-href-target">
                   <xsl:with-param name="file" select="$targetURI"/>
-                </xsl:apply-templates>                
+                </xsl:apply-templates>
                 <xsl:sequence select="()"/>
               </xsl:when>
               <xsl:otherwise>
@@ -217,54 +217,54 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:otherwise>
     </xsl:choose>
   </xsl:function>
-  
+
   <!-- Given a document that should contain a topic and, optionally,
        the ID of the topic within that document, return
        the topic, if found.
-       
+
        If topicid is not specified then the topic must be the first
        topic in the document.
-       
+
        @param doc (optional) Document that may contain the target topic
-       @param topicid (Optional) The ID of the target topic       
-       @return The referenced topic, or empty sequence if topic is not found.       
+       @param topicid (Optional) The ID of the target topic
+       @return The referenced topic, or empty sequence if topic is not found.
     -->
   <xsl:function name="dita-ot:getTargetTopic" as="element()?">
     <xsl:param name="doc" as="document-node()?"/>
     <xsl:param name="topicid" as="xs:string?"/>
-    
+
     <xsl:variable name="target" as="element()?"
-      select="if (empty($doc)) then () 
-      else 
-      if (empty($topicid) or $topicid = '') 
+      select="if (empty($doc)) then ()
+      else
+      if (empty($topicid) or $topicid = '')
          then ($doc//*[contains(@class, ' topic/topic ')])[1]
          else key('topicsById', $topicid, $doc)[1]"/>
     <xsl:sequence select="$target"/>
   </xsl:function>
-  
+
   <!-- Given a linking element that has a non-empty @href value,
-       a local scope, and a dita format, attempt to resolve it to 
+       a local scope, and a dita format, attempt to resolve it to
        a target element.
-       
+
        This function reports any failures to resolve the reference.
     -->
   <xsl:function name="dita-ot:getTargetElement" as="element()?">
     <xsl:param name="linkElement" as="element()"/>
     <xsl:param name="baseContextElement" as="element()?"/>
-    
-    <!--    <xsl:message> + [DEBUG] dita-ot:getTargetElement(): linkElement: 
+
+    <!--    <xsl:message> + [DEBUG] dita-ot:getTargetElement(): linkElement:
      type: <xsl:value-of select="name($linkElement)"/>
      href: <xsl:value-of select="$linkElement/@href"/>
-     scope: <xsl:value-of select="$linkElement/@scope"/>      
-    </xsl:message>    
--->    
+     scope: <xsl:value-of select="$linkElement/@scope"/>
+    </xsl:message>
+-->
     <!-- Note that document() needs to be relative to the current element
          in order to reflect any @xml:base attributes, not the root
          of the current document.
       -->
-    <xsl:variable name="doc" 
+    <xsl:variable name="doc"
       select="dita-ot:getTargetDoc($linkElement, $baseContextElement)" as="document-node()?"/>
-    
+
     <xsl:choose>
       <xsl:when test="exists($doc)">
         <!-- If we have a doc then the scope must be local (or maybe peer)
@@ -272,11 +272,11 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
           -->
         <xsl:variable name="targetTopic" as="element()?"
           select="dita-ot:getTargetTopic($doc, dita-ot:get-topic-id(string($linkElement/@href)))"/>
-        
+
         <xsl:choose>
           <xsl:when test="exists($targetTopic)">
-            <xsl:variable name="elemid" as="xs:string?" 
-              select="dita-ot:get-element-id(string($linkElement/@href))"/>                
+            <xsl:variable name="elemid" as="xs:string?"
+              select="dita-ot:get-element-id(string($linkElement/@href))"/>
             <xsl:choose>
               <xsl:when test="exists($elemid)">
                 <xsl:variable name="candidates" as="element()*">
@@ -295,7 +295,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
         <xsl:sequence select="()"/>
       </xsl:otherwise>
     </xsl:choose>
-    
+
   </xsl:function>
 
   <xsl:function name="dita-ot:is-topic" as="xs:boolean">
@@ -304,17 +304,17 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       select="contains($element/@class, ' topic/topic ')"/>
     <xsl:sequence select="$result"/>
   </xsl:function>
-  
+
   <xsl:function name="dita-ot:textNodesHaveContent" as="xs:boolean">
     <xsl:param name="ctx" as="element()"/>
     <xsl:sequence select="some $t in $ctx/text() satisfies normalize-space($t)"/>
   </xsl:function>
-  
-  
+
+
   <!-- ========================
        Templates
        ======================== -->
-  
+
   <xsl:template match="/">
     <xsl:copy>
       <xsl:apply-templates select="@* | node()">
@@ -325,14 +325,14 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
 
   <!-- Process a link in the related-links section. Retrieve link text, type, and
        description if possible (and not already specified locally). -->
-  <xsl:template match="*[contains(@class, ' topic/link ')]">    
+  <xsl:template match="*[contains(@class, ' topic/link ')]">
     <xsl:param name="baseContextElement" as="element()?" tunnel="yes"/>
     <xsl:if test="@href=''">
       <xsl:apply-templates select="." mode="ditamsg:empty-href"/>
     </xsl:if>
-        
+
     <xsl:variable name="targetElement" as="element()?" select="dita-ot:getTargetElement(., $baseContextElement)"/>
-    
+
     <xsl:choose>
       <xsl:when test="$remove-broken-links = 'true' and empty($targetElement)">
         <xsl:call-template name="output-message">
@@ -346,13 +346,13 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
           <xsl:apply-templates select="@*"/>
           <!--copy inheritable attributes that aren't already explicitly defined-->
           <!--@type|@format|@scope|@importance|@role-->
-    
+
           <!--need to create type, format, scope variables regardless of whether they exist, for passing as a parameter to getstuff template-->
           <xsl:variable name="type" as="xs:string?" select="dita-ot:get-link-target-type(.)"/>
-          
+
           <xsl:variable name="format" as="xs:string?" select="dita-ot:get-link-format(.)"/>
           <xsl:variable name="scope" as="xs:string?" select="dita-ot:get-link-scope(.)"/>
-          
+
           <xsl:if test="empty(@type) and $type">
             <xsl:attribute name="type" select="$type"/>
           </xsl:if>
@@ -362,7 +362,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
           <xsl:if test="empty(@scope) and $scope">
             <xsl:attribute name="scope" select="$scope"/>
           </xsl:if>
-    
+
           <xsl:if test="empty(@importance)">
             <xsl:variable name="importance" as="xs:string?"
               select="dita-ot:get-inherited-attribute-value(., 'importance', ())"/>
@@ -377,7 +377,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
               <xsl:attribute name="role" select="$role"/>
             </xsl:if>
           </xsl:if>
-    
+
           <xsl:choose>
             <xsl:when test="@type and *[contains(@class, ' topic/linktext ')] and *[contains(@class, ' topic/desc ')]">
               <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>
@@ -453,7 +453,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
-  
+
   <!-- Match an element when trying to inherit an attribute. Put the value of the attribute in $attrib-here.
          * If the attribute is present and should be used ($attrib=here!=''), then use it
          * If we are at the related-links element, attribute can't be inherited, so return #none#
@@ -479,7 +479,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
-  
+
   <!-- Set the specified attribute is a value is not specified
        locally and a value is actually inherited.
     -->
@@ -494,7 +494,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       <xsl:attribute name="{$attrib}" select="$inherited-value"/>
     </xsl:if>
   </xsl:template>
-  
+
   <xsl:template match="*[contains(@class, ' svg-d/svgref ')]" priority="10">
     <xsl:copy>
       <xsl:apply-templates select="@* | node()"/>
@@ -516,8 +516,8 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
           <xsl:apply-templates select="*|comment()|processing-instruction()|text()"/>
         </xsl:copy>
       </xsl:when>
-      <!-- replace "*|text()" with "normalize-space()" to handle xref without 
-        valid link content, in this situation, the xref linktext should be 
+      <!-- replace "*|text()" with "normalize-space()" to handle xref without
+        valid link content, in this situation, the xref linktext should be
         grabbed from href target. -->
       <!-- replace normalize-space() with test for actual valid content. If there is link text
            and a <desc> for hover help, do not try to retrieve anything. -->
@@ -550,17 +550,17 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
-  
+
   <!-- Verify that a locally specified type attribute matches the determined target type.
        If it does not, generate a message. -->
   <xsl:template match="*" mode="topicpull:verify-type-attribute">
     <xsl:param name="type"/>            <!-- Type value specified on the link -->
     <xsl:param name="targetElement" as="element()"/>
-    
+
     <xsl:variable name="actual-name" select="name($targetElement)" as="xs:string"/>
     <xsl:variable name="actual-class" select="$targetElement/@class" as="xs:string"/>
     <xsl:variable name="isTopic" as="xs:boolean" select="contains($targetElement/@class, ' topic/topic ')"/>
-    
+
     <xsl:choose>
       <!-- The type is correct; concept typed as concept, newtype defined as newtype -->
       <xsl:when test="$type=$actual-name"/>
@@ -592,7 +592,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
     <xsl:param name="baseContextElement" as="element()?" tunnel="yes"/>
     <xsl:param name="targetElement" as="element()?"
       select="dita-ot:getTargetElement(., $baseContextElement)"/>
-    
+
     <xsl:choose>
       <xsl:when test="exists($targetElement)">
         <!--type - grab type from target, if not defined locally -->
@@ -602,23 +602,23 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
             <xsl:with-param name="targetElement" select="$targetElement" as="element()"/>
           </xsl:apply-templates>
         </xsl:variable>
-        
+
         <!--now, create the type attribute, if the type attribute didn't exist locally but was retrieved successfully-->
         <xsl:if test="empty($localtype) and $type">
           <xsl:attribute name="type" select="$type"/>
         </xsl:if>
-        
+
         <!-- Verify that the type was correct, if specified locally, and DITA target is available -->
         <xsl:apply-templates select="." mode="topicpull:get-stuff_verify-type">
           <xsl:with-param name="localtype" select="$localtype"/>
           <xsl:with-param name="targetElement" select="$targetElement" as="element()"/>
         </xsl:apply-templates>
-        
+
         <!--linktext-->
         <xsl:apply-templates select="." mode="topicpull:get-stuff_get-linktext">
           <xsl:with-param name="targetElement" select="$targetElement" as="element()"/>
         </xsl:apply-templates>
-        
+
         <!-- shortdesc -->
         <xsl:apply-templates select="." mode="topicpull:get-stuff_get-shortdesc">
           <xsl:with-param name="targetElement" select="$targetElement" as="element()"/>
@@ -640,19 +640,19 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
             <xsl:apply-templates select="text()|*[not(contains(@class, ' topic/desc '))]|comment()|processing-instruction()"/>
           </xsl:when>
           <xsl:when test="$scope = ('external') and $format = ('dita', 'ditamap')">
-            <!-- Defer to the final output process - and leave it 
+            <!-- Defer to the final output process - and leave it
                    to the final output process to emit an error msg
                 -->
             <xsl:sequence select="()"/>
           </xsl:when>
           <xsl:when test="normalize-space(@href) = ''">
             <xsl:sequence select="()"/>
-          </xsl:when>          
+          </xsl:when>
         </xsl:choose>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
-  
+
   <!-- ******************************************************************************
        Individual portions of get-stuff processing, broken apart for easy overriding.
        If a template overrides all of get-stuff, most of these templates can still be
@@ -684,7 +684,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
   <xsl:template match="*" mode="topicpull:get-stuff_verify-type">
     <xsl:param name="localtype"/>
     <xsl:param name="targetElement" as="element()?"/>
-    
+
     <xsl:if test="exists($localtype) and $targetElement">
       <xsl:apply-templates select="." mode="topicpull:verify-type-attribute">
         <xsl:with-param name="type" select="$localtype"/>
@@ -699,7 +699,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
   <xsl:template match="*" mode="topicpull:get-stuff_get-shortdesc">
     <xsl:param name="targetElement" as="element()?"/>
     <xsl:param name="inDescContent" as="xs:boolean" select="false()" tunnel="yes"/>
-    
+
     <xsl:choose>
       <!-- if already creating content inside a <desc>, do not create a lower-level <desc> -->
       <xsl:when test="$inDescContent"/>
@@ -744,12 +744,12 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
        Otherwise, work with the target to get the text. -->
   <xsl:template match="*" mode="topicpull:get-stuff_get-linktext">
     <xsl:param name="targetElement" as="element()"/>
-    
+
     <xsl:choose>
-      <xsl:when test="dita-ot:is-link(.) and 
-                      (dita-ot:textNodesHaveContent(.) or 
+      <xsl:when test="dita-ot:is-link(.) and
+                      (dita-ot:textNodesHaveContent(.) or
                        *[not(contains(@class, ' topic/desc ') or contains(@class,' ditaot-d/ditaval-startprop ') or contains(@class,' ditaot-d/ditaval-endprop '))])">
-        <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>          
+        <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>
         <xsl:apply-templates select="text()|*[not(contains(@class, ' topic/desc '))]|comment()|processing-instruction()"/>
       </xsl:when>
       <xsl:otherwise>
@@ -767,12 +767,12 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
-  
+
   <!-- Get the link text for a link element. If specified locally, use that. Otherwise,
        work with the target to get the text. -->
   <xsl:template match="*[contains(@class,' topic/link ')]" mode="topicpull:get-stuff_get-linktext">
     <xsl:param name="targetElement" as="element()"/>
-    
+
     <xsl:choose>
       <xsl:when test="*[contains(@class, ' topic/linktext ')]">
         <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>
@@ -795,7 +795,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
-  
+
   <xsl:variable name="link-classes" as="xs:string*"
                 select="(' topic/cite ',
                          ' topic/dt ',
@@ -805,18 +805,18 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
                          ' topic/indexterm ',
                          ' topic/index-base ',
                          ' topic/indextermref ')"/>
-  
+
   <!-- Called when retrieving text for a link or xref. Determine if the reference
        points to a topic, or to an element, and process accordingly. -->
   <xsl:template match="*" mode="topicpull:getlinktext">
     <xsl:param name="targetElement" as="element()"/>
-    
+
     <xsl:variable name="resolvedLinkText" as="node()*">
       <xsl:apply-templates select="$targetElement" mode="topicpull:resolvelinktext">
         <xsl:with-param name="linkElement" as="element()" tunnel="yes" select="."/>
       </xsl:apply-templates>
     </xsl:variable>
-    
+
     <xsl:choose>
       <xsl:when test="exists($resolvedLinkText)">
         <xsl:sequence select="$resolvedLinkText"/>
@@ -836,28 +836,28 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
         <xsl:apply-templates select="." mode="ditamsg:cannot-retrieve-linktext"/>
       </xsl:otherwise>
     </xsl:choose>
-    
+
   </xsl:template>
-  
+
   <!-- If a link is to a title, assume the parent is the real target, process accordingly -->
   <xsl:template match="*[contains(@class,' topic/title ')]" mode="topicpull:resolvelinktext">
     <xsl:apply-templates select=".." mode="#current"/>
   </xsl:template>
-  
+
   <!-- Get the link text from a specific topic. -->
-  <xsl:template match="*[contains(@class, ' topic/topic ')]" mode="topicpull:resolvelinktext">  
-    
+  <xsl:template match="*[contains(@class, ' topic/topic ')]" mode="topicpull:resolvelinktext">
+
     <xsl:variable name="target-text" as="xs:string*">
       <xsl:apply-templates
         select="*[contains(@class, ' topic/title ')]" mode="text-only"/>
     </xsl:variable>
-    <xsl:value-of select="normalize-space(string-join($target-text, ''))"/>    
+    <xsl:value-of select="normalize-space(string-join($target-text, ''))"/>
   </xsl:template>
-  
+
   <!-- Get link text for arbitrary block elements inside a topic. Assumes that the
        target element has a title element. -->
   <xsl:template match="*" mode="topicpull:resolvelinktext" priority="-1">
-    <xsl:variable name="target-text"> 
+    <xsl:variable name="target-text">
       <xsl:choose>
         <xsl:when test="*[contains(@class,' topic/title ')][1]">
           <xsl:apply-templates
@@ -875,12 +875,12 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
     </xsl:variable>
     <xsl:if test="exists($target-text)">
       <xsl:value-of select="normalize-space($target-text)"/>
-    </xsl:if>    
+    </xsl:if>
   </xsl:template>
-  
+
   <!-- Pull link text for a figure. Uses mode="topicpull:figure-linktext" to output the text.  -->
   <xsl:template match="*[contains(@class, ' topic/fig ')][*[contains(@class,' topic/title ')]]" mode="topicpull:resolvelinktext">
-    
+
     <xsl:variable name="fig-count-actual">
       <xsl:apply-templates select="*[contains(@class,' topic/title ')][1]" mode="topicpull:fignumber"/>
     </xsl:variable>
@@ -896,9 +896,9 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:with-param>
     </xsl:apply-templates>
   </xsl:template>
-  
+
   <xsl:template match="*[contains(@class, ' topic/fig ')][@spectitle]" mode="topicpull:resolvelinktext">
-    
+
     <xsl:variable name="fig-count-actual">
       <xsl:apply-templates select="." mode="topicpull:fignumber"/>
     </xsl:variable>
@@ -908,12 +908,12 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       <xsl:with-param name="figtitle" select="@spectitle" as="xs:string"/>
     </xsl:apply-templates>
   </xsl:template>
-  
-  
+
+
   <!-- Get the link text for a reference to a topic.  -->
   <xsl:template match="*" mode="topicpull:getlinktext_topic">
     <xsl:param name="targetElement" as="element()?"/>
-    
+
     <xsl:choose>
       <xsl:when test="$targetElement/*[contains(@class, ' topic/title ')]">
         <xsl:variable name="target-text" as="xs:string*">
@@ -928,7 +928,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
-  
+
   <!-- Provide a hook for specializations to give default generated text to new elements.
        By default, elements with no generated text return an empty sequence. -->
   <xsl:template match="*" mode="topicpull:get_generated_text">
@@ -936,7 +936,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
   </xsl:template>
 
   <!-- Pull link text for a equation. Uses mode="topicpull:equation-linktext" to output the text.  -->
-  <xsl:template match="*[contains(@class, ' equation-d/equation-block ')][child::*[contains(@class, ' equation-d/equation-number ')]]"
+  <xsl:template match="*[contains(@class, ' equation-d/equation-block ')][*[contains(@class, ' equation-d/equation-number ')]]"
     mode="topicpull:resolvelinktext">
     <xsl:variable name="eqn-count-actual">
       <xsl:apply-templates select="*[contains(@class,' equation-d/equation-number ')][1]" mode="topicpull:eqnnumber"/>
@@ -950,7 +950,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       <xsl:with-param name="eqncount" select="$eqn-count-actual"/>
     </xsl:apply-templates>
   </xsl:template>
-  
+
   <!-- If a link is to an equation number, assume the parent is the real target, process accordingly -->
   <xsl:template match="*[contains(@class,' equation-d/equation-number ')]" mode="topicpull:resolvelinktext">
     <xsl:apply-templates select=".." mode="#current"/>
@@ -1048,7 +1048,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:with-param>
     </xsl:call-template>
   </xsl:template>
-  
+
   <xsl:template match="*[contains(@class, ' topic/table ')][*[contains(@class,' topic/title ')]]" mode="topicpull:resolvelinktext">
     <xsl:variable name="tbl-count-actual">
       <xsl:apply-templates select="*[contains(@class,' topic/title ')][1]" mode="topicpull:tblnumber"/>
@@ -1061,9 +1061,9 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:with-param>
     </xsl:apply-templates>
   </xsl:template>
-  
+
   <xsl:template match="*[contains(@class, ' topic/table ')][@spectitle]" mode="topicpull:resolvelinktext">
-    
+
     <xsl:variable name="tbl-count-actual">
       <xsl:apply-templates select="." mode="topicpull:tblnumber"/>
     </xsl:variable>
@@ -1153,26 +1153,26 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
   <xsl:template match="*" mode="topicpull:equation-linktext">
     <xsl:param name="eqntext"/>
     <xsl:param name="eqncount"/>
-    
+
     <xsl:value-of select="$eqntext"/>
     <xsl:call-template name="getVariable">
       <xsl:with-param name="id" select="'figure-number-separator'"/>
     </xsl:call-template>
     <xsl:value-of select="$eqncount"/>
-  </xsl:template>  
-  
+  </xsl:template>
+
   <xsl:template match="*[lang('hu')]" mode="topicpull:equation-linktext">
     <!-- Hungarian: "1. Figure " -->
     <xsl:param name="eqntext"/>
     <xsl:param name="eqncount"/>
-    
+
     <xsl:value-of select="$eqncount"/>
     <xsl:call-template name="getVariable">
       <xsl:with-param name="id" select="'figure-number-separator'"/>
     </xsl:call-template>
     <xsl:value-of select="$eqntext"/>
   </xsl:template>
-  
+
   <xsl:template match="*" mode="topicpull:equation-linktext-fallback">
     <xsl:choose>
       <xsl:when test="starts-with(@href,'#')">
@@ -1187,7 +1187,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
     </xsl:choose>
     <xsl:apply-templates select="." mode="ditamsg:cannot-retrieve-linktext"/>
   </xsl:template>
-  
+
   <!-- Determine the number of the equation being linked to -->
   <xsl:template match="." mode="topicpull:eqnnumber">
     <xsl:choose>
@@ -1208,22 +1208,22 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
   </xsl:template>
 
   <!-- Set link text when linking to a list item in an ordered list -->
-  <xsl:template mode="topicpull:resolvelinktext" priority="10" 
-    match="*[contains(@class, ' topic/ol ')]/*[contains(@class, ' topic/li ')]" 
+  <xsl:template mode="topicpull:resolvelinktext" priority="10"
+    match="*[contains(@class, ' topic/ol ')]/*[contains(@class, ' topic/li ')]"
     >
-    <xsl:apply-templates mode="topicpull:li-linktext" 
+    <xsl:apply-templates mode="topicpull:li-linktext"
       select="."/>
-  </xsl:template>  
-  
+  </xsl:template>
+
   <xsl:template match="*[contains(@class, ' topic/li ')]" mode="topicpull:resolvelinktext">
     <xsl:param name="linkElement" as="element()" tunnel="yes"/>
-    
+
     <xsl:for-each select="$linkElement">
       <!-- TODO: Replace with mode="ditamsg:crossref-unordered-listitem" -->
       <xsl:call-template name="topicpull:referenced-invalid-list-item"/>
     </xsl:for-each>
   </xsl:template>
-  
+
   <!-- Matching the list item, determine the count for this item -->
   <xsl:template match="*[contains(@class,' topic/ol ')]/*[contains(@class,' topic/li ')]" mode="topicpull:li-linktext">
     <xsl:number level="multiple"
@@ -1238,10 +1238,10 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
 
   <!-- Generate link text for a footnote reference -->
   <xsl:template match="*[contains(@class,' topic/fn ')]" mode="topicpull:resolvelinktext">
-    <xsl:apply-templates mode="topicpull:fn-linktext" 
+    <xsl:apply-templates mode="topicpull:fn-linktext"
       select="."/>
   </xsl:template>
-  
+
   <xsl:template match="*[contains(@class,' topic/fn ')]" mode="topicpull:fn-linktext">
     <xsl:variable name="fnid">
       <xsl:number from="/" level="any"/>
@@ -1269,12 +1269,12 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
     </xsl:variable>
     <xsl:value-of select="normalize-space(string-join($target-text, ''))"/>
   </xsl:template>
-  
+
   <xsl:template match="*[contains(@class, ' topic/dt ')]" mode="topicpull:resolvelinktext">
     <xsl:apply-templates select="." mode="text-only"/>
   </xsl:template>
-  
-  <!--getting the shortdesc for a link; called from main mode template for link/xref, 
+
+  <!--getting the shortdesc for a link; called from main mode template for link/xref,
       only after conditions such as scope and format have been tested and a text pull
       has been determined to be appropriate-->
   <xsl:template match="*" mode="topicpull:getshortdesc">
@@ -1317,7 +1317,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
     <xsl:choose>
       <xsl:when test="$targetElement/*[contains(@class, ' topic/shortdesc ')] |
                       $targetElement/*[contains(@class, ' topic/abstract ')]/*[contains(@class, ' topic/shortdesc ')]">
-        <xsl:apply-templates select="$targetElement/*[contains(@class, ' topic/shortdesc ')] | 
+        <xsl:apply-templates select="$targetElement/*[contains(@class, ' topic/shortdesc ')] |
                                      $targetElement/*[contains(@class, ' topic/abstract ')]/*[contains(@class, ' topic/shortdesc ')]" mode="copy-shortdesc"/>
       </xsl:when>
       <xsl:otherwise>
@@ -1346,11 +1346,11 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       <xsl:apply-templates select="@*|text()|*" mode="#current"/>
     </xsl:copy>
   </xsl:template>
-  
+
   <xsl:template match="text()" mode="copy-shortdesc">
     <xsl:value-of select="translate(.,'&#xA;',' ')" />
   </xsl:template>
-  
+
   <xsl:template match="*[contains(@class,' topic/desc ')]" mode="copy-desc-contents">
     <!-- For desc: match a desc, then switch to matching shortdesc rules -->
     <xsl:apply-templates select="*|text()|comment()|processing-instruction()" mode="copy-shortdesc"/>
@@ -1363,13 +1363,13 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
     </xsl:if>
     <xsl:apply-templates select="*|text()|comment()|processing-instruction()" mode="#current" />
   </xsl:template>
-  
+
   <xsl:template match="@id" mode="copy-shortdesc" />
-  
+
   <xsl:template match="*[contains(@class,' topic/indexterm ')]" mode="copy-shortdesc" />
 
   <xsl:template match="*[contains(@class,' topic/draft-comment ') or contains(@class,' topic/required-cleanup ')]" mode="copy-shortdesc"/>
-  
+
   <xsl:template match="*|@*|processing-instruction()" mode="copy-shortdesc">
     <xsl:copy>
       <xsl:apply-templates select="@*|text()|*|processing-instruction()" mode="#current" />
@@ -1492,7 +1492,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       <xsl:with-param name="msgparams">%1=<xsl:value-of select="@href"/></xsl:with-param>
     </xsl:call-template>
   </xsl:template>
-  
+
   <xsl:template match="*|@*|text()|comment()|processing-instruction()" mode="specialize-foreign-unknown">
     <xsl:copy>
       <xsl:apply-templates select="*|@*|comment()|processing-instruction()|text()" mode="#current"/>
@@ -1522,7 +1522,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
-  
+
   <!-- Added for RFE 3001750. -->
   <!-- Returns a <?ditaot dita-ot:genshortdesc?> if context element does not already have a *shortdesc PI -->
   <xsl:template match="*" mode="topicpull:add-genshortdesc-PI"/>
