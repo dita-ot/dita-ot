@@ -37,27 +37,32 @@ See the accompanying LICENSE file for applicable license.
   <!-- TODO: this may need to be moved to 'topicpull' so that common mathml processing can also be done here -->
   <xsl:template match="*[contains(@class, ' mathml-d/mathmlref ')]" name="topic.mathml-d.mathmlref">
     <xsl:apply-templates select="*[contains(@class, ' ditaot-d/ditaval-startprop ')]" mode="out-of-line"/>
-    <span>
-      <xsl:call-template name="commonattributes"/>
-      <xsl:call-template name="setid"/>
-      <xsl:apply-templates select="@href"/>
-    </span>
-    <xsl:apply-templates select="*[contains(@class, ' ditaot-d/ditaval-endprop ')]" mode="out-of-line"/>
-  </xsl:template>
-
-  <!-- Copy the mathref contents into the resulting HTML5 document, as HTML5
-    can't reference these as external files like an image src -->
-  <xsl:template match="*[contains(@class, ' mathml-d/mathmlref ')]/@href">
+    <xsl:variable name="target" as="element()?">
+      <xsl:choose>
+        <xsl:when test="contains(@href, '#')">
+          <xsl:variable name="filepath" select="substring-before(@href, '#')"/>
+          <xsl:variable name="id" select="substring-after(@href, '#')"/>
+          <xsl:sequence select="document($filepath,.)//*[@id = $id]"/>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:sequence select="document(@href)/*"/>
+        </xsl:otherwise>
+      </xsl:choose>
+    </xsl:variable>
     <xsl:choose>
-      <xsl:when test="contains(., '#')">
-        <xsl:variable name="filepath" select="substring-before(., '#')"/>
-        <xsl:variable name="id" select="substring-after(., '#')"/>
-        <xsl:copy-of select="document($filepath,.)//*[@id = $id]"/>
+      <xsl:when test="exists($target)">
+        <xsl:copy-of select="$target"/>
       </xsl:when>
       <xsl:otherwise>
-        <xsl:copy-of select="document(.)/*"/>
+        <span>
+          <xsl:call-template name="commonattributes"/>
+          <xsl:call-template name="setid"/>
+          <xsl:copy-of select="$target"/>
+        </span>
       </xsl:otherwise>
     </xsl:choose>
+
+    <xsl:apply-templates select="*[contains(@class, ' ditaot-d/ditaval-endprop ')]" mode="out-of-line"/>
   </xsl:template>
 
   <!-- In DITA it is assumed that the equation-inline or equation-block will
