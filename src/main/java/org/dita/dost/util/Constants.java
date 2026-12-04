@@ -819,6 +819,7 @@ public final class Constants {
   public static final DitaClass MARKUP_D_MARKUPNAME = DitaClass.getInstance("+ topic/keyword markup-d/markupname ");
   public static final DitaClass MATHML_D_MATHML = DitaClass.getInstance("+ topic/foreign mathml-d/mathml ");
   public static final DitaClass MATHML_D_MATHMLREF = DitaClass.getInstance("+ topic/xref mathml-d/mathmlref ");
+  public static final DitaClass MATHML_D_MATHMLREF_2 = DitaClass.getInstance("+ topic/include mathml-d/mathmlref ");
   public static final DitaClass PR_D_APINAME = DitaClass.getInstance("+ topic/keyword pr-d/apiname ");
   public static final DitaClass PR_D_CODEBLOCK = DitaClass.getInstance("+ topic/pre pr-d/codeblock ");
   public static final DitaClass PR_D_CODEPH = DitaClass.getInstance("+ topic/ph pr-d/codeph ");

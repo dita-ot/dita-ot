@@ -30,6 +30,7 @@ import org.xml.sax.helpers.AttributesImpl;
  *   <li>Derive the {@code specializations} attribute value from {@code domains}, and {@code domains} from
  *   {@code specializations}.</li>
  *   <li>Declare the {@code dita-ot} namespace prefix on the root element.</li>
+ *   <li>Convert DITA 1.x {@code mathmlref} to DITA 2.0 {@code mathmlref} to use common embedding process.</li>
  * </ul>
  */
 public final class NormalizeFilter extends AbstractXMLFilter {
@@ -89,6 +90,12 @@ public final class NormalizeFilter extends AbstractXMLFilter {
         }
         XMLUtils.addOrSetAttribute(res, ATTRIBUTE_NAME_SPECIALIZATIONS, normalized);
         XMLUtils.addOrSetAttribute(res, ATTRIBUTE_NAME_DOMAINS, specializationsToDomains(normalized));
+      }
+    } else if (MATHML_D_MATHMLREF.matches(cls)) {
+      if (res == null) {
+        res = new AttributesImpl(atts);
+        XMLUtils.addOrSetAttribute(res, ATTRIBUTE_NAME_CLASS, MATHML_D_MATHMLREF_2.toString());
+        XMLUtils.addOrSetAttribute(res, ATTRIBUTE_NAME_PARSE, "xml");
       }
     }
 
