@@ -11,8 +11,10 @@ import static javax.xml.XMLConstants.NULL_NS_URI;
 import static org.dita.dost.util.Constants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.function.Consumer;
 import org.dita.dost.TestUtils;
 import org.dita.dost.util.XMLUtils;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -22,19 +24,20 @@ import org.xml.sax.helpers.DefaultHandler;
 
 public class NormalizeFilterTest {
 
+  private NormalizeFilter f;
+
+  @BeforeEach
+  public void setUp() {
+    f = new NormalizeFilter();
+    f.setLogger(new TestUtils.TestLogger());
+  }
+
   @Test
   public void testCascade() throws Exception {
-    final NormalizeFilter f = new NormalizeFilter();
-    f.setLogger(new TestUtils.TestLogger());
-    f.setContentHandler(
-      new DefaultHandler() {
-        @Override
-        public void startElement(String uri, String localName, String qName, Attributes attributes)
-          throws SAXException {
-          assertEquals(ATTRIBUTE_CASCADE_VALUE_NOMERGE, attributes.getValue(ATTRIBUTE_NAME_CASCADE));
-        }
-      }
-    );
+    setStartElementAssert(attributes -> {
+      assertEquals(ATTRIBUTE_CASCADE_VALUE_NOMERGE, attributes.getValue(ATTRIBUTE_NAME_CASCADE));
+    });
+
     f.startElement(
       NULL_NS_URI,
       MAP_MAP.localName,
@@ -45,21 +48,14 @@ public class NormalizeFilterTest {
 
   @Test
   public void testDomains() throws Exception {
-    final NormalizeFilter f = new NormalizeFilter();
-    f.setLogger(new TestUtils.TestLogger());
-    f.setContentHandler(
-      new DefaultHandler() {
-        @Override
-        public void startElement(String uri, String localName, String qName, Attributes attributes)
-          throws SAXException {
-          assertEquals(
-            "(topic hi-d) (topic ut-d) (topic indexing-d) (topic hazard-d) (topic abbrev-d) (topic pr-d) (topic sw-d) (topic ui-d) a(props deliveryTarget)",
-            attributes.getValue(ATTRIBUTE_NAME_DOMAINS)
-          );
-          assertEquals("@props/deliveryTarget", attributes.getValue(ATTRIBUTE_NAME_SPECIALIZATIONS));
-        }
-      }
-    );
+    setStartElementAssert(attributes -> {
+      assertEquals(
+        "(topic hi-d) (topic ut-d) (topic indexing-d) (topic hazard-d) (topic abbrev-d) (topic pr-d) (topic sw-d) (topic ui-d) a(props deliveryTarget)",
+        attributes.getValue(ATTRIBUTE_NAME_DOMAINS)
+      );
+      assertEquals("@props/deliveryTarget", attributes.getValue(ATTRIBUTE_NAME_SPECIALIZATIONS));
+    });
+
     f.startElement(
       NULL_NS_URI,
       TOPIC_TOPIC.localName,
@@ -86,24 +82,17 @@ public class NormalizeFilterTest {
 
   @Test
   public void testSpecializations() throws Exception {
-    final NormalizeFilter f = new NormalizeFilter();
-    f.setLogger(new TestUtils.TestLogger());
-    f.setContentHandler(
-      new DefaultHandler() {
-        @Override
-        public void startElement(String uri, String localName, String qName, Attributes attributes)
-          throws SAXException {
-          assertEquals(
-            "a(props audience) a(props deliveryTarget) a(props platform) a(props product) a(props otherprops)",
-            attributes.getValue(ATTRIBUTE_NAME_DOMAINS)
-          );
-          assertEquals(
-            "@props/audience @props/deliveryTarget @props/platform @props/product @props/otherprops",
-            attributes.getValue(ATTRIBUTE_NAME_SPECIALIZATIONS)
-          );
-        }
-      }
-    );
+    setStartElementAssert(attributes -> {
+      assertEquals(
+        "a(props audience) a(props deliveryTarget) a(props platform) a(props product) a(props otherprops)",
+        attributes.getValue(ATTRIBUTE_NAME_DOMAINS)
+      );
+      assertEquals(
+        "@props/audience @props/deliveryTarget @props/platform @props/product @props/otherprops",
+        attributes.getValue(ATTRIBUTE_NAME_SPECIALIZATIONS)
+      );
+    });
+
     f.startElement(
       NULL_NS_URI,
       TOPIC_TOPIC.localName,
@@ -126,17 +115,10 @@ public class NormalizeFilterTest {
 
   @Test
   public void testExistingCascade() throws Exception {
-    final NormalizeFilter f = new NormalizeFilter();
-    f.setLogger(new TestUtils.TestLogger());
-    f.setContentHandler(
-      new DefaultHandler() {
-        @Override
-        public void startElement(String uri, String localName, String qName, Attributes attributes)
-          throws SAXException {
-          assertEquals(ATTRIBUTE_CASCADE_VALUE_MERGE, attributes.getValue(ATTRIBUTE_NAME_CASCADE));
-        }
-      }
-    );
+    setStartElementAssert(attributes -> {
+      assertEquals(ATTRIBUTE_CASCADE_VALUE_MERGE, attributes.getValue(ATTRIBUTE_NAME_CASCADE));
+    });
+
     f.startElement(
       NULL_NS_URI,
       MAP_MAP.localName,
@@ -168,5 +150,38 @@ public class NormalizeFilterTest {
   )
   void testSpecializationsToDomains(String src, String exp) {
     assertEquals(exp, NormalizeFilter.specializationsToDomains(src));
+  }
+
+  @Test
+  public void testMathmlref() throws Exception {
+    setStartElementAssert(attributes -> {
+      assertEquals(MATHML_D_MATHMLREF_2.toString(), attributes.getValue(ATTRIBUTE_NAME_CLASS));
+      assertEquals("test.mml", attributes.getValue(ATTRIBUTE_NAME_HREF));
+      assertEquals("mml", attributes.getValue(ATTRIBUTE_NAME_FORMAT));
+      assertEquals("xml", attributes.getValue(ATTRIBUTE_NAME_PARSE));
+    });
+
+    f.startElement(
+      NULL_NS_URI,
+      MATHML_D_MATHMLREF.localName,
+      MATHML_D_MATHMLREF.localName,
+      new XMLUtils.AttributesBuilder()
+        .add(ATTRIBUTE_NAME_CLASS, MATHML_D_MATHMLREF.toString())
+        .add(ATTRIBUTE_NAME_HREF, "test.mml")
+        .add(ATTRIBUTE_NAME_FORMAT, "mml")
+        .build()
+    );
+  }
+
+  private void setStartElementAssert(Consumer<Attributes> check) {
+    f.setContentHandler(
+      new DefaultHandler() {
+        @Override
+        public void startElement(String uri, String localName, String qName, Attributes attributes)
+          throws SAXException {
+          check.accept(attributes);
+        }
+      }
+    );
   }
 }
