@@ -24,8 +24,12 @@ import org.xml.sax.helpers.AttributesImpl;
  * Normalize content.
  *
  * <ul>
- *   <li>Add default metadata {@code cascade} attribute value.</li>
- *   <li>Strip redundant whitespace from {@code domains} attribute value.</li>
+ *   <li>Add the default {@code cascade} attribute value to a map that has none.</li>
+ *   <li>Strip redundant whitespace from the {@code domains} and {@code specializations} attribute values of maps
+ *   and topics.</li>
+ *   <li>Derive the {@code specializations} attribute value from {@code domains}, and {@code domains} from
+ *   {@code specializations}.</li>
+ *   <li>Declare the {@code dita-ot} namespace prefix on the root element.</li>
  * </ul>
  */
 public final class NormalizeFilter extends AbstractXMLFilter {
