@@ -15,34 +15,24 @@ See the accompanying LICENSE file for applicable license.
   exclude-result-prefixes="#all"
   version="3.0">
 
-  <xsl:mode on-no-match="shallow-copy"/>
+  <xsl:mode name="dita-ot:mathml" on-no-match="shallow-copy"/>
 
   <xsl:template match="*[contains(@class, ' mathml-d/mathml ')]">
     <fo:inline>
       <fo:instream-foreign-object alignment-baseline="mathematical">
-        <xsl:if test="ancestor::equation-figure/@scale">
-          <xsl:attribute name="content-width" select="ancestor::equation-figure/@scale || '%'"/>
+        <xsl:if test="ancestor::*[contains(@class, ' equation-d/equation-figure ')]/@scale">
+          <xsl:attribute name="content-width" select="ancestor::*[contains(@class, ' equation-d/equation-figure ')]/@scale || '%'"/>
         </xsl:if>
         <xsl:apply-templates mode="dita-ot:mathml"/>
       </fo:instream-foreign-object>
     </fo:inline>
   </xsl:template>
 
-  <xsl:template match="m:*" mode="dita-ot:mathml" priority="10">
-    <xsl:element name="{local-name()}" namespace="http://www.w3.org/1998/Math/MathML">
-      <xsl:apply-templates select="* | @* | text()" mode="#current"/>
-    </xsl:element>
-  </xsl:template>
-
-  <xsl:template match="m:*/@*" mode="dita-ot:mathml" priority="10">
-    <xsl:copy-of select="."/>
-  </xsl:template>
-
   <xsl:template match="*[contains(@class, ' mathml-d/mathmlref ')]" mode="dita-ot:mathml">
     <xsl:variable name="mml-href" select="if (contains(@href, '#'))
                                           then substring-before(@href, '#')
                                           else @href"/>
-    <xsl:variable name="mml-id" select="if (contains(@href, '#')) then substring-after(@href,'#') else ()"/>
+    <xsl:variable name="mml-id" select="if (contains(@href, '#')) then substring-after(@href, '#') else ()"/>
     <xsl:variable name="mml-href-resolved" as="xs:anyURI">
       <xsl:choose>
         <xsl:when test="@scope = 'external' or opentopic-func:isAbsolute(@href)">
@@ -57,8 +47,8 @@ See the accompanying LICENSE file for applicable license.
       </xsl:choose>
     </xsl:variable>
     <xsl:choose>
-      <xsl:when test="not($mml-id = '')">
-        <xsl:copy-of select="document($mml-href-resolved)//*[@id=$mml-id]"/>
+      <xsl:when test="exists($mml-id)">
+        <xsl:copy-of select="document($mml-href-resolved)//*[@id = $mml-id]"/>
       </xsl:when>
       <xsl:otherwise>
         <xsl:copy-of select="document($mml-href-resolved)/*"/>
