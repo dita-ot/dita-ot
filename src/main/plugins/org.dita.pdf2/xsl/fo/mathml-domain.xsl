@@ -15,45 +15,15 @@ See the accompanying LICENSE file for applicable license.
   exclude-result-prefixes="#all"
   version="3.0">
 
-  <xsl:mode name="dita-ot:mathml" on-no-match="shallow-copy"/>
-
   <xsl:template match="*[contains(@class, ' mathml-d/mathml ')]">
     <fo:inline>
       <fo:instream-foreign-object alignment-baseline="mathematical">
         <xsl:if test="ancestor::*[contains(@class, ' equation-d/equation-figure ')]/@scale">
           <xsl:attribute name="content-width" select="ancestor::*[contains(@class, ' equation-d/equation-figure ')]/@scale || '%'"/>
         </xsl:if>
-        <xsl:apply-templates mode="dita-ot:mathml"/>
+        <xsl:copy-of select="node()"/>
       </fo:instream-foreign-object>
     </fo:inline>
-  </xsl:template>
-
-  <xsl:template match="*[contains(@class, ' mathml-d/mathmlref ')]" mode="dita-ot:mathml">
-    <xsl:variable name="mml-href" select="if (contains(@href, '#'))
-                                          then substring-before(@href, '#')
-                                          else @href"/>
-    <xsl:variable name="mml-id" select="if (contains(@href, '#')) then substring-after(@href, '#') else ()"/>
-    <xsl:variable name="mml-href-resolved" as="xs:anyURI">
-      <xsl:choose>
-        <xsl:when test="@scope = 'external' or opentopic-func:isAbsolute(@href)">
-          <xsl:value-of select="@href"/>
-        </xsl:when>
-        <xsl:when test="exists(key('jobFile', $mml-href, $job))">
-          <xsl:value-of select="key('jobFile', $mml-href, $job)/@src"/>
-        </xsl:when>
-        <xsl:otherwise>
-          <xsl:value-of select="concat($input.dir.url, $mml-href)"/>
-        </xsl:otherwise>
-      </xsl:choose>
-    </xsl:variable>
-    <xsl:choose>
-      <xsl:when test="exists($mml-id)">
-        <xsl:copy-of select="document($mml-href-resolved)//*[@id = $mml-id]"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:copy-of select="document($mml-href-resolved)/*"/>
-      </xsl:otherwise>
-    </xsl:choose>
   </xsl:template>
 
 </xsl:stylesheet>
