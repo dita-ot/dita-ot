@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<keyScope id="scope" name="scope">
+  <keyDef format="dita"
+          href="target.dita"
+          keys="key"
+          scope="local"
+          version="1">
+    <keydef/>
+  </keyDef>
+</keyScope>
