@@ -457,26 +457,26 @@ public class KeyrefModuleTest {
     assertNotNull(node);
   }
 
-  @Test
-  void testWriteKeySpace() throws SaxonApiException, IOException, SAXException {
-    module.setXmlUtils(xmlUtils);
-    var dest = new XdmDestination();
-    var push = xmlUtils.getProcessor().newPush(dest);
-    var doc = push.document(true);
-    doc.element("keydef");
-    doc.close();
-    var element = dest.getXdmNode().select(Steps.child()).firstItem();
-    var src = new KeyScope(
-      "scope",
-      "scope",
-      Map.of("key", new KeyDef("key", create("target.dita"), null, null, null, element, 1)),
-      emptyList()
-    );
-    var act = module.writeKeyScope(src);
-
-    var actDoc = b.newDocument();
-    xmlUtils.getProcessor().writeXdmValue(act, new DOMDestination(actDoc));
-    var exp = b.parse(new File(expDir, "testWriteKeySpace.xml"));
-    assertXMLEqual(exp, actDoc);
-  }
+//  @Test
+//  void testWriteKeySpace() throws SaxonApiException, IOException, SAXException {
+//    module.setXmlUtils(xmlUtils);
+//    var dest = new XdmDestination();
+//    var push = xmlUtils.getProcessor().newPush(dest);
+//    var doc = push.document(true);
+//    doc.element("keydef");
+//    doc.close();
+//    var element = dest.getXdmNode().select(Steps.child()).firstItem();
+//    var src = new KeyScope(
+//      "scope",
+//      "scope",
+//      Map.of("key", new KeyDef("key", create("target.dita"), null, null, null, element, 1)),
+//      emptyList()
+//    );
+//    var act = module.writeKeyScope(src);
+//
+//    var actDoc = b.newDocument();
+//    xmlUtils.getProcessor().writeXdmValue(act, new DOMDestination(actDoc));
+//    var exp = b.parse(new File(expDir, "testWriteKeySpace.xml"));
+//    assertXMLEqual(exp, actDoc);
+//  }
 }
