@@ -4,6 +4,9 @@ build/
 target/
 *.iml
 
+# Visual Studio Code
+.vscode/
+
 # Node dependenciess
 node_modules
 
