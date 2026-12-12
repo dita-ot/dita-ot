@@ -245,7 +245,7 @@ public final class KeyrefParser extends AbstractXMLFilter {
   /**
    * Get set of link targets which have normal processing role. Paths are relative to current file.
    */
-  public Set<URI> getNormalProcessingRoleTargets() {
+  public Set<URI> getNormalProcessingRoleSet() {
     if (normalProcessingRoleTargets == null) {
       return Set.of();
     }
