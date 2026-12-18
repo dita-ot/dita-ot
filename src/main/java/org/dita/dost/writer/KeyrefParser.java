@@ -742,7 +742,8 @@ public final class KeyrefParser extends AbstractXMLFilter {
     getContentHandler().startElement(uri, localName, name, resAtts);
   }
 
-  private Attributes processElement(final Attributes atts) {
+  @VisibleForTesting
+  Attributes processElement(final Attributes atts, KeyrefParser.KeyrefInfo currentElement) {
     final AttributesImpl resAtts = new AttributesImpl(atts);
     boolean valid = false;
 
@@ -1076,7 +1077,8 @@ public final class KeyrefParser extends AbstractXMLFilter {
    * @param hasNestedElements Element has nested elements.
    * @param isEmpty           Element is empty.
    */
-  private record KeyrefInfo(DitaClass type, Map<String, String> attrs, boolean isEmpty, boolean hasNestedElements) {
+  @VisibleForTesting
+  record KeyrefInfo(DitaClass type, Map<String, String> attrs, boolean isEmpty, boolean hasNestedElements) {
     /**
      * Construct a new key reference info object.
      *

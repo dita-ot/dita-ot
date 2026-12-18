@@ -9,34 +9,40 @@ package org.dita.dost.writer;
 
 import static org.dita.dost.TestUtils.assertXMLEqual;
 import static org.dita.dost.util.Constants.*;
+import static org.dita.dost.util.KeyScope.ROOT_ID;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import javax.xml.XMLConstants;
 import javax.xml.transform.stream.StreamSource;
-import net.sf.saxon.s9api.BuildingContentHandler;
-import net.sf.saxon.s9api.QName;
-import net.sf.saxon.s9api.SaxonApiException;
-import net.sf.saxon.s9api.XdmNode;
+import net.sf.saxon.s9api.*;
+import net.sf.saxon.s9api.streams.Steps;
 import net.sf.saxon.sapling.SaplingElement;
 import net.sf.saxon.sapling.SaplingNode;
 import net.sf.saxon.sapling.SaplingText;
 import net.sf.saxon.sapling.Saplings;
 import org.dita.dost.TestUtils;
 import org.dita.dost.reader.KeyrefReader;
+import org.dita.dost.store.CacheStore;
 import org.dita.dost.store.StreamStore;
-import org.dita.dost.util.Job;
-import org.dita.dost.util.KeyScope;
-import org.dita.dost.util.XMLUtils;
+import org.dita.dost.util.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xmlunit.builder.DiffBuilder;
@@ -48,7 +54,7 @@ public class KeyrefParserTest {
   private static final File srcDir = new File(resourceDir, "src");
   private static final File expDir = new File(resourceDir, "exp");
 
-  private final XMLUtils xmlUtils = new XMLUtils();
+  private static final XMLUtils xmlUtils = new XMLUtils();
 
   @TempDir
   private File tempDir;
@@ -202,6 +208,395 @@ public class KeyrefParserTest {
       Arguments.of("keyword > tm > #text, retain", keywordWithTm, keywordWithTm, true),
       Arguments.of("keyword > text > #text, retain", keywordWithText, keywordWithText, true)
     );
+  }
+
+  @Nested
+  class ProcessElementTest {
+
+    private KeyrefParser parser;
+
+    @BeforeEach
+    void setUp() {
+      parser = new KeyrefParser();
+      parser.setLogger(new TestUtils.TestLogger());
+      parser.setCurrentFile(URI.create("file:/baz.dita"));
+      parser.setTopicIdCache(new HashMap<>(Map.of(URI.create("file:/foo.dita"), "topic-id")));
+    }
+
+    static Stream<Arguments> noKeyArgs() {
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
+      var src = Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo");
+      return Stream.of(Arguments.of(createKeyScope("bar", "foo.dita", null, null), keyrefInfo, src, src));
+    }
+
+    static Stream<Arguments> onlyHrefArgs() {
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
+      return Stream.of(
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", null, null),
+          keyrefInfo,
+          Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo"),
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita"
+          )
+        ),
+        Arguments.of(
+          createKeyScope("foo", "foo.dita#root-id", null, null),
+          keyrefInfo,
+          Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo"),
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita#root-id"
+          )
+        ),
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", null, null),
+          keyrefInfo,
+          Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo/element-id"),
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo/element-id",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita#topic-id/element-id"
+          )
+        ),
+        Arguments.of(
+          createKeyScope("foo", "foo.dita#root-id", null, null),
+          keyrefInfo,
+          Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo/element-id"),
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo/element-id",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita#root-id/element-id"
+          )
+        )
+      );
+    }
+
+    static Stream<Arguments> overrideHrefArgs() {
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
+      var src = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_XREF.toString(),
+        ATTRIBUTE_NAME_KEYREF,
+        "foo",
+        ATTRIBUTE_NAME_HREF,
+        "base.dita"
+      );
+      return Stream.of(
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", null, null),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita"
+          )
+        ),
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", "ditamap", null),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita",
+            ATTRIBUTE_NAME_FORMAT,
+            "ditamap"
+          )
+        ),
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", null, "peer"),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita",
+            ATTRIBUTE_NAME_SCOPE,
+            "peer"
+          )
+        )
+      );
+    }
+
+    static Stream<Arguments> overrideScopeArgs() {
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
+      var src = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_XREF.toString(),
+        ATTRIBUTE_NAME_KEYREF,
+        "foo",
+        ATTRIBUTE_NAME_HREF,
+        "base.dita",
+        ATTRIBUTE_NAME_SCOPE,
+        "peer"
+      );
+      return Stream.of(
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", null, "local"),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita",
+            ATTRIBUTE_NAME_SCOPE,
+            "local"
+          )
+        ),
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", null, "peer"),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita",
+            ATTRIBUTE_NAME_SCOPE,
+            "peer"
+          )
+        ),
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", null, "external"),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita",
+            ATTRIBUTE_NAME_SCOPE,
+            "external"
+          )
+        )
+      );
+    }
+
+    static Stream<Arguments> overrideFormatArgs() {
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
+      var src = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_XREF.toString(),
+        ATTRIBUTE_NAME_KEYREF,
+        "foo",
+        ATTRIBUTE_NAME_HREF,
+        "base.dita",
+        ATTRIBUTE_NAME_FORMAT,
+        "dita"
+      );
+      return Stream.of(
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", "ditamap", null),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita",
+            ATTRIBUTE_NAME_FORMAT,
+            "ditamap"
+          )
+        ),
+        Arguments.of(
+          createKeyScope("foo", "foo.dita", "html", null),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_XREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita",
+            ATTRIBUTE_NAME_FORMAT,
+            "html"
+          )
+        )
+      );
+    }
+
+    static Stream<Arguments> imageArgs() {
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_IMAGE, ATTRIBUTE_NAME_HREF, false, true);
+      var src = Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_IMAGE.toString(), ATTRIBUTE_NAME_KEYREF, "foo");
+      return Stream.of(
+        Arguments.of(
+          createKeyScope("foo", "foo.svg", "image", null),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_IMAGE.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.svg",
+            ATTRIBUTE_NAME_FORMAT,
+            "image"
+          )
+        ),
+        Arguments.of(
+          createKeyScope("foo", "foo.svg", "image", null),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            TOPIC_IMAGE.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.svg",
+            ATTRIBUTE_NAME_FORMAT,
+            "image"
+          )
+        )
+      );
+    }
+
+    @ParameterizedTest
+    @MethodSource(
+      { "noKeyArgs", "onlyHrefArgs", "overrideHrefArgs", "overrideScopeArgs", "overrideFormatArgs", "imageArgs" }
+    )
+    void testProcessElement(
+      KeyScope keyScope,
+      KeyrefParser.KeyrefInfo currentElement,
+      Map<String, String> src,
+      Map<String, String> exp
+    ) {
+      parser.setKeyDefinition(keyScope);
+
+      var act = parser.processElement(fromMap(src), currentElement);
+
+      assertEquals(exp, toMap(act));
+    }
+
+    @Test
+    void testCopyTo() {
+      try {
+        var tempDir = Path.of("").toFile().getAbsoluteFile();
+        parser.setJob(
+          new Job(
+            tempDir,
+            new CacheStore(tempDir, new XMLUtils()) {
+              @Override
+              public boolean exists(URI uri) {
+                return false;
+              }
+            }
+          )
+        );
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      }
+
+      var keyScope = createKeyScope("foo", "foo.dita", null, null, "foo-copy-to.dita");
+      parser.setKeyDefinition(keyScope);
+      var src = Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo/element-id");
+      var currentElement = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
+      var act = parser.processElement(fromMap(src), currentElement);
+
+      var exp = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_XREF.toString(),
+        ATTRIBUTE_NAME_KEYREF,
+        "foo/element-id",
+        ATTRIBUTE_NAME_HREF,
+        "foo-copy-to.dita#topic-id/element-id"
+      );
+      assertEquals(exp, toMap(act));
+    }
+
+    private static KeyScope createKeyScope(String keys, String href, String format, String scope) {
+      return createKeyScope(keys, href, format, scope, null);
+    }
+
+    private static KeyScope createKeyScope(String keys, String href, String format, String scope, String copyTo) {
+      try {
+        var dest = new XdmDestination();
+        var push = xmlUtils.getProcessor().newPush(dest);
+        var doc = push.document(true);
+        var child = doc
+          .element(MAPGROUP_D_KEYDEF.localName)
+          .attribute(ATTRIBUTE_NAME_CLASS, MAPGROUP_D_KEYDEF.toString())
+          .attribute(ATTRIBUTE_NAME_KEYS, keys);
+        if (href != null) {
+          child.attribute(ATTRIBUTE_NAME_HREF, href);
+        }
+        if (format != null) {
+          child.attribute(ATTRIBUTE_NAME_FORMAT, format);
+        }
+        if (scope != null) {
+          child.attribute(ATTRIBUTE_NAME_SCOPE, scope);
+        }
+        if (copyTo != null) {
+          child.attribute(ATTRIBUTE_NAME_COPY_TO, copyTo);
+        }
+        doc.close();
+        var elem = dest.getXdmNode().select(Steps.child()).firstItem();
+        var keyDef = new KeyDef(
+          keys,
+          copyTo != null ? URI.create(copyTo) : href != null ? URI.create(href) : null,
+          scope,
+          format,
+          URI.create("file:/bar.dita"),
+          elem,
+          2
+        );
+        return new KeyScope(ROOT_ID, null, Map.of(keyDef.keys, keyDef), List.of());
+      } catch (SaxonApiException e) {
+        throw new RuntimeException(e);
+      }
+    }
+
+    private static Map<String, String> toMap(Attributes atts) {
+      var res = new HashMap<String, String>();
+      var len = atts.getLength();
+      for (int i = 0; i < len; i++) {
+        res.put(atts.getLocalName(i), atts.getValue(i));
+      }
+      return res;
+    }
+
+    private static Attributes fromMap(Map<String, String> atts) {
+      var res = new XMLUtils.AttributesBuilder();
+      atts.forEach(res::add);
+      return res.build();
+    }
   }
 
   private KeyScope readKeyMap(final Path map) {
