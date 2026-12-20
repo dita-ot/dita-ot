@@ -226,13 +226,16 @@ public class KeyrefParserTest {
     static Stream<Arguments> noKeyArgs() {
       var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
       var src = Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo");
-      return Stream.of(Arguments.of(createKeyScope("bar", "foo.dita", null, null), keyrefInfo, src, src));
+      return Stream.of(
+        Arguments.of("undefined key", createKeyScope("bar", "foo.dita", null, null), keyrefInfo, src, src)
+      );
     }
 
     static Stream<Arguments> onlyHrefArgs() {
       var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
       return Stream.of(
         Arguments.of(
+          "key href",
           createKeyScope("foo", "foo.dita", null, null),
           keyrefInfo,
           Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo"),
@@ -246,6 +249,7 @@ public class KeyrefParserTest {
           )
         ),
         Arguments.of(
+          "key href with fragment",
           createKeyScope("foo", "foo.dita#root-id", null, null),
           keyrefInfo,
           Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo"),
@@ -259,6 +263,7 @@ public class KeyrefParserTest {
           )
         ),
         Arguments.of(
+          "key href, keyref with element id",
           createKeyScope("foo", "foo.dita", null, null),
           keyrefInfo,
           Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo/element-id"),
@@ -272,6 +277,7 @@ public class KeyrefParserTest {
           )
         ),
         Arguments.of(
+          "key href with fragment, keyref with element id",
           createKeyScope("foo", "foo.dita#root-id", null, null),
           keyrefInfo,
           Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo/element-id"),
@@ -299,6 +305,7 @@ public class KeyrefParserTest {
       );
       return Stream.of(
         Arguments.of(
+          "override href",
           createKeyScope("foo", "foo.dita", null, null),
           keyrefInfo,
           src,
@@ -312,6 +319,7 @@ public class KeyrefParserTest {
           )
         ),
         Arguments.of(
+          "override href, key format ditamap",
           createKeyScope("foo", "foo.dita", "ditamap", null),
           keyrefInfo,
           src,
@@ -327,6 +335,7 @@ public class KeyrefParserTest {
           )
         ),
         Arguments.of(
+          "override href, key scope peer",
           createKeyScope("foo", "foo.dita", null, "peer"),
           keyrefInfo,
           src,
@@ -358,6 +367,7 @@ public class KeyrefParserTest {
       );
       return Stream.of(
         Arguments.of(
+          "override scope, key scope local",
           createKeyScope("foo", "foo.dita", null, "local"),
           keyrefInfo,
           src,
@@ -373,6 +383,7 @@ public class KeyrefParserTest {
           )
         ),
         Arguments.of(
+          "override scope, key scope peer",
           createKeyScope("foo", "foo.dita", null, "peer"),
           keyrefInfo,
           src,
@@ -388,6 +399,7 @@ public class KeyrefParserTest {
           )
         ),
         Arguments.of(
+          "override scope, key scope external",
           createKeyScope("foo", "foo.dita", null, "external"),
           keyrefInfo,
           src,
@@ -419,6 +431,7 @@ public class KeyrefParserTest {
       );
       return Stream.of(
         Arguments.of(
+          "override format, key format ditamap",
           createKeyScope("foo", "foo.dita", "ditamap", null),
           keyrefInfo,
           src,
@@ -434,6 +447,7 @@ public class KeyrefParserTest {
           )
         ),
         Arguments.of(
+          "override format, key format html",
           createKeyScope("foo", "foo.dita", "html", null),
           keyrefInfo,
           src,
@@ -456,21 +470,7 @@ public class KeyrefParserTest {
       var src = Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_IMAGE.toString(), ATTRIBUTE_NAME_KEYREF, "foo");
       return Stream.of(
         Arguments.of(
-          createKeyScope("foo", "foo.svg", "image", null),
-          keyrefInfo,
-          src,
-          Map.of(
-            ATTRIBUTE_NAME_CLASS,
-            TOPIC_IMAGE.toString(),
-            ATTRIBUTE_NAME_KEYREF,
-            "foo",
-            ATTRIBUTE_NAME_HREF,
-            "foo.svg",
-            ATTRIBUTE_NAME_FORMAT,
-            "image"
-          )
-        ),
-        Arguments.of(
+          "image",
           createKeyScope("foo", "foo.svg", "image", null),
           keyrefInfo,
           src,
@@ -488,11 +488,12 @@ public class KeyrefParserTest {
       );
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "{0}")
     @MethodSource(
       { "noKeyArgs", "onlyHrefArgs", "overrideHrefArgs", "overrideScopeArgs", "overrideFormatArgs", "imageArgs" }
     )
     void testProcessElement(
+      String ignore,
       KeyScope keyScope,
       KeyrefParser.KeyrefInfo currentElement,
       Map<String, String> src,
