@@ -852,26 +852,24 @@ public final class KeyrefParser extends AbstractXMLFilter {
             XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_FORMAT);
           }
 
-          if (valid) {
-            if (MAP_TOPICREF.matches(currentElement.type)) {
-              for (final XdmNode attr : attrs) {
-                if (!NO_COPY_TOPICREF.contains(attr.getNodeName().getLocalName())) {
-                  XMLUtils.removeAttribute(resAtts, getQName(attr.getNodeName()));
-                  XMLUtils.addOrSetAttribute(resAtts, attr);
-                }
+          if (MAP_TOPICREF.matches(currentElement.type)) {
+            for (final XdmNode attr : attrs) {
+              if (!NO_COPY_TOPICREF.contains(attr.getNodeName().getLocalName())) {
+                XMLUtils.removeAttribute(resAtts, getQName(attr.getNodeName()));
+                XMLUtils.addOrSetAttribute(resAtts, attr);
               }
-            } else {
-              for (final XdmNode attr : attrs) {
-                if (
-                  !NO_COPY_NON_TOPICREF.contains(attr.getNodeName().getLocalName()) &&
-                  (
-                    attr.getNodeName().getLocalName().equals(refAttr) ||
-                    resAtts.getIndex(getQName(attr.getNodeName())) == -1
-                  )
-                ) {
-                  XMLUtils.removeAttribute(resAtts, getQName(attr.getNodeName()));
-                  XMLUtils.addOrSetAttribute(resAtts, attr);
-                }
+            }
+          } else {
+            for (final XdmNode attr : attrs) {
+              if (
+                !NO_COPY_NON_TOPICREF.contains(attr.getNodeName().getLocalName()) &&
+                (
+                  attr.getNodeName().getLocalName().equals(refAttr) ||
+                  resAtts.getIndex(getQName(attr.getNodeName())) == -1
+                )
+              ) {
+                XMLUtils.removeAttribute(resAtts, getQName(attr.getNodeName()));
+                XMLUtils.addOrSetAttribute(resAtts, attr);
               }
             }
           }
