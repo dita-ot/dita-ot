@@ -21,6 +21,7 @@ import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import javax.xml.XMLConstants;
 import javax.xml.transform.stream.StreamSource;
@@ -226,8 +227,55 @@ public class KeyrefParserTest {
     static Stream<Arguments> noKeyArgs() {
       var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
       var src = Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo");
+      var srcWithHref = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_XREF.toString(),
+        ATTRIBUTE_NAME_KEYREF,
+        "foo",
+        ATTRIBUTE_NAME_HREF,
+        "fallback.dita"
+      );
       return Stream.of(
-        Arguments.of("undefined key", createKeyScope("bar", "foo.dita", null, null), keyrefInfo, src, src)
+        Arguments.of("undefined key", createKeyScope("bar", "foo.dita", null, null), keyrefInfo, src, src),
+        Arguments.of(
+          "undefined key, href fallback",
+          createKeyScope("bar", "foo.dita", null, null),
+          keyrefInfo,
+          srcWithHref,
+          srcWithHref
+        )
+      );
+    }
+
+    static Stream<Arguments> noKeyHrefArgs() {
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
+      var src = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_XREF.toString(),
+        ATTRIBUTE_NAME_KEYREF,
+        "foo",
+        ATTRIBUTE_NAME_HREF,
+        "base.dita",
+        ATTRIBUTE_NAME_SCOPE,
+        "peer",
+        ATTRIBUTE_NAME_FORMAT,
+        "html"
+      );
+      return Stream.of(
+        Arguments.of(
+          "key without href",
+          createKeyScope("foo", null, null, null),
+          keyrefInfo,
+          src,
+          Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo")
+        ),
+        Arguments.of(
+          "key with empty href",
+          createKeyScope("foo", "", null, null),
+          keyrefInfo,
+          src,
+          Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo")
+        )
       );
     }
 
@@ -465,6 +513,75 @@ public class KeyrefParserTest {
       );
     }
 
+    static Stream<Arguments> topicrefArgs() {
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(MAP_TOPICREF, ATTRIBUTE_NAME_HREF, false, true);
+      var src = Map.of(ATTRIBUTE_NAME_CLASS, MAP_TOPICREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo");
+      return Stream.of(
+        Arguments.of(
+          "topicref, key href",
+          createKeyScope("foo", "foo.dita", null, null),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            MAP_TOPICREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita"
+          )
+        ),
+        Arguments.of(
+          "topicref, key format ditamap",
+          createKeyScope("foo", "foo.dita", "ditamap", null),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            MAP_TOPICREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita",
+            ATTRIBUTE_NAME_FORMAT,
+            "ditamap"
+          )
+        ),
+        Arguments.of(
+          "topicref, key scope peer",
+          createKeyScope("foo", "foo.dita", null, "peer"),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            MAP_TOPICREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo.dita",
+            ATTRIBUTE_NAME_SCOPE,
+            "peer"
+          )
+        ),
+        Arguments.of(
+          "topicref, key copy-to",
+          createKeyScope("foo", "foo.dita", null, null, "foo-copy-to.dita"),
+          keyrefInfo,
+          src,
+          Map.of(
+            ATTRIBUTE_NAME_CLASS,
+            MAP_TOPICREF.toString(),
+            ATTRIBUTE_NAME_KEYREF,
+            "foo",
+            ATTRIBUTE_NAME_HREF,
+            "foo-copy-to.dita",
+            ATTRIBUTE_NAME_COPY_TO,
+            "foo-copy-to.dita"
+          )
+        )
+      );
+    }
+
     static Stream<Arguments> imageArgs() {
       var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_IMAGE, ATTRIBUTE_NAME_HREF, false, true);
       var src = Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_IMAGE.toString(), ATTRIBUTE_NAME_KEYREF, "foo");
@@ -490,7 +607,16 @@ public class KeyrefParserTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource(
-      { "noKeyArgs", "onlyHrefArgs", "overrideHrefArgs", "overrideScopeArgs", "overrideFormatArgs", "imageArgs" }
+      {
+        "noKeyArgs",
+        "noKeyHrefArgs",
+        "onlyHrefArgs",
+        "overrideHrefArgs",
+        "overrideScopeArgs",
+        "overrideFormatArgs",
+        "topicrefArgs",
+        "imageArgs",
+      }
     )
     void testProcessElement(
       String ignore,
@@ -504,6 +630,40 @@ public class KeyrefParserTest {
       var act = parser.processElement(fromMap(src), currentElement);
 
       assertEquals(exp, toMap(act));
+    }
+
+    static Stream<Arguments> normalProcessingRoleArgs() {
+      var xref = Map.of(ATTRIBUTE_NAME_CLASS, TOPIC_XREF.toString(), ATTRIBUTE_NAME_KEYREF, "foo");
+      var resourceOnly = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_XREF.toString(),
+        ATTRIBUTE_NAME_KEYREF,
+        "foo",
+        ATTRIBUTE_NAME_PROCESSING_ROLE,
+        ATTR_PROCESSING_ROLE_VALUE_RESOURCE_ONLY
+      );
+      return Stream.of(
+        Arguments.of(
+          "normal role",
+          createKeyScope("foo", "foo.dita", null, null),
+          xref,
+          Set.of(URI.create("file:/foo.dita"))
+        ),
+        Arguments.of("resource-only role", createKeyScope("foo", "foo.dita", null, null), resourceOnly, Set.of()),
+        Arguments.of("non-DITA target", createKeyScope("foo", "foo.dita", "html", null), xref, Set.of()),
+        Arguments.of("undefined key", createKeyScope("bar", "foo.dita", null, null), xref, Set.of())
+      );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("normalProcessingRoleArgs")
+    void testNormalProcessingRoleSet(String ignore, KeyScope keyScope, Map<String, String> src, Set<URI> exp) {
+      parser.setKeyDefinition(keyScope);
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
+
+      parser.processElement(fromMap(src), keyrefInfo);
+
+      assertEquals(exp, parser.getNormalProcessingRoleSet());
     }
 
     @Test
