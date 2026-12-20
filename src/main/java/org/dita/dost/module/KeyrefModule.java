@@ -9,7 +9,6 @@
 package org.dita.dost.module;
 
 import static java.util.stream.Collectors.toMap;
-import static net.sf.saxon.s9api.streams.Predicates.attributeEq;
 import static net.sf.saxon.s9api.streams.Steps.*;
 import static net.sf.saxon.type.BuiltInAtomicType.STRING;
 import static org.dita.dost.reader.GenListModuleReader.isFormatDita;
@@ -34,7 +33,6 @@ import net.sf.saxon.event.ReceiverOption;
 import net.sf.saxon.expr.parser.Loc;
 import net.sf.saxon.om.*;
 import net.sf.saxon.s9api.*;
-import net.sf.saxon.s9api.streams.Predicates;
 import net.sf.saxon.serialize.SerializationProperties;
 import net.sf.saxon.trans.XPathException;
 import org.dita.dost.exception.DITAOTException;
@@ -562,7 +560,7 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
         job.getStore().transform(job.tempDirURI.resolve(r.in.uri()), filters);
       }
       // validate resource-only list
-      normalProcessingRole.addAll(parser.getNormalProcessingRoleTargets());
+      normalProcessingRole.addAll(parser.getNormalProcessingRoleSet());
     } catch (final DITAOTException e) {
       logger.error("Failed to process key references: {}", e.getMessage(), e);
     }

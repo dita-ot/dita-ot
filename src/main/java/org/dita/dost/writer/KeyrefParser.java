@@ -181,7 +181,7 @@ public final class KeyrefParser extends AbstractXMLFilter {
   private KeyDef keyDef;
 
   /** Set of link targets which are not resource-only */
-  private Set<URI> normalProcessingRoleTargets;
+  private final Set<URI> normalProcessingRoleTargets;
   private final MergeUtils mergeUtils;
   private Map<URI, String> topicIdCache;
   private boolean compatibilityMode;
@@ -202,6 +202,7 @@ public final class KeyrefParser extends AbstractXMLFilter {
     isEmpty = true;
     elemName = new ArrayDeque<>();
     hasSubElem = new ArrayDeque<>();
+    normalProcessingRoleTargets = new HashSet<>();
     mergeUtils = new MergeUtils();
     compatibilityMode =
       Boolean.parseBoolean(Configuration.configuration.get("compatibility.keyref.treat-blank-as-empty"));
@@ -245,8 +246,8 @@ public final class KeyrefParser extends AbstractXMLFilter {
   /**
    * Get set of link targets which have normal processing role. Paths are relative to current file.
    */
-  public Set<URI> getNormalProcessingRoleTargets() {
-    if (normalProcessingRoleTargets == null) {
+  public Set<URI> getNormalProcessingRoleSet() {
+    if (normalProcessingRoleTargets.isEmpty()) {
       return Set.of();
     }
     return Collections.unmodifiableSet(normalProcessingRoleTargets);
@@ -268,7 +269,7 @@ public final class KeyrefParser extends AbstractXMLFilter {
 
   @Override
   public void startDocument() throws SAXException {
-    normalProcessingRoleTargets = new HashSet<>();
+    normalProcessingRoleTargets.clear();
     topicIdCache = new ConcurrentHashMap<>();
     getContentHandler().startDocument();
   }
@@ -722,7 +723,7 @@ public final class KeyrefParser extends AbstractXMLFilter {
       hasSubElem.push(false);
       keyrefLevel = 1;
 
-      resAtts = processElement(atts);
+      resAtts = processElement(atts, currentElement);
     }
 
     boolean addPrefixMapping = false;
@@ -741,7 +742,8 @@ public final class KeyrefParser extends AbstractXMLFilter {
     getContentHandler().startElement(uri, localName, name, resAtts);
   }
 
-  private Attributes processElement(final Attributes atts) {
+  @VisibleForTesting
+  Attributes processElement(final Attributes atts, KeyrefParser.KeyrefInfo currentElement) {
     final AttributesImpl resAtts = new AttributesImpl(atts);
     boolean valid = false;
 
@@ -1075,7 +1077,8 @@ public final class KeyrefParser extends AbstractXMLFilter {
    * @param hasNestedElements Element has nested elements.
    * @param isEmpty           Element is empty.
    */
-  private record KeyrefInfo(DitaClass type, Map<String, String> attrs, boolean isEmpty, boolean hasNestedElements) {
+  @VisibleForTesting
+  record KeyrefInfo(DitaClass type, Map<String, String> attrs, boolean isEmpty, boolean hasNestedElements) {
     /**
      * Construct a new key reference info object.
      *
