@@ -766,123 +766,117 @@ public final class KeyrefParser extends AbstractXMLFilter {
 
         // If definition is not null
         if (keyDef != null) {
-          if (currentElement != null) {
-            final List<XdmNode> attrs = elem.select(attribute()).asList();
-            final URI href = keyDef.href;
+          final List<XdmNode> attrs = elem.select(attribute()).asList();
+          final URI href = keyDef.href;
 
-            if (href != null && !href.toString().isEmpty()) {
-              if (TOPIC_IMAGE.matches(currentElement.type)) {
-                valid = true;
+          if (href != null && !href.toString().isEmpty()) {
+            if (TOPIC_IMAGE.matches(currentElement.type)) {
+              valid = true;
+              final URI target = keyDef.source.resolve(href);
+              final URI relativeTarget = URLUtils.getRelativePath(currentFile, target);
+              final URI targetOutput = normalizeHrefValue(relativeTarget, elementId);
+              XMLUtils.addOrSetAttribute(resAtts, refAttr, targetOutput.toString());
+            } else if (isLocalDita(elem) && keyDef.source != null) {
+              valid = true;
+              final URI target = keyDef.source.resolve(href);
+              final URI topicFile = currentFile.resolve(stripFragment(target));
+              final URI relativeTarget = setFragment(
+                URLUtils.getRelativePath(currentFile, topicFile),
+                target.getFragment()
+              );
+              String topicId = null;
+              if (relativeTarget.getFragment() == null && !elementId.isEmpty()) {
+                topicId = getFirstTopicId(topicFile);
+                if (topicId == null) {
+                  String directHref = keyDef.element.attribute(ATTRIBUTE_NAME_HREF);
+                  if (directHref != null && !directHref.equals(href.toString())) {
+                    //Try to also resolve the topic ID using the direct href
+                    try {
+                      URI directTarget = keyDef.source.resolve(new URI(directHref));
+                      URI directTopicFile = currentFile.resolve(stripFragment(directTarget));
+                      topicId = getFirstTopicId(directTopicFile);
+                    } catch (URISyntaxException e) {
+                      //Ignore
+                    }
+                  }
+                }
+              }
+              final URI targetOutput = normalizeHrefValue(relativeTarget, elementId, topicId);
+              XMLUtils.addOrSetAttribute(resAtts, refAttr, targetOutput.toString());
+
+              if (keyDef.scope != null && !keyDef.scope.equals(ATTR_SCOPE_VALUE_LOCAL)) {
+                XMLUtils.addOrSetAttribute(resAtts, ATTRIBUTE_NAME_SCOPE, keyDef.scope);
+              } else {
+                XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_SCOPE);
+              }
+              if (keyDef.format != null && !keyDef.format.equals(ATTR_FORMAT_VALUE_DITA)) {
+                XMLUtils.addOrSetAttribute(resAtts, ATTRIBUTE_NAME_FORMAT, keyDef.format);
+              } else {
+                XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_FORMAT);
+              }
+
+              // TODO: This should be a separate SAX filter
+              if (!ATTR_PROCESSING_ROLE_VALUE_RESOURCE_ONLY.equals(atts.getValue(ATTRIBUTE_NAME_PROCESSING_ROLE))) {
+                final URI f = currentFile.resolve(targetOutput);
+                normalProcessingRoleTargets.add(f);
+              }
+            } else {
+              valid = true;
+              if (href.isAbsolute() || (keyDef.scope != null && keyDef.scope.equals(ATTR_SCOPE_VALUE_EXTERNAL))) {
+                final URI targetOutput = normalizeHrefValue(href, elementId);
+                XMLUtils.addOrSetAttribute(resAtts, refAttr, targetOutput.toString());
+              } else { //Adjust path for peer or local references with relative path
                 final URI target = keyDef.source.resolve(href);
                 final URI relativeTarget = URLUtils.getRelativePath(currentFile, target);
                 final URI targetOutput = normalizeHrefValue(relativeTarget, elementId);
                 XMLUtils.addOrSetAttribute(resAtts, refAttr, targetOutput.toString());
-              } else if (isLocalDita(elem) && keyDef.source != null) {
-                valid = true;
-                final URI target = keyDef.source.resolve(href);
-                final URI topicFile = currentFile.resolve(stripFragment(target));
-                final URI relativeTarget = setFragment(
-                  URLUtils.getRelativePath(currentFile, topicFile),
-                  target.getFragment()
-                );
-                String topicId = null;
-                if (relativeTarget.getFragment() == null && !elementId.isEmpty()) {
-                  topicId = getFirstTopicId(topicFile);
-                  if (topicId == null) {
-                    String directHref = keyDef.element.attribute(ATTRIBUTE_NAME_HREF);
-                    if (directHref != null && !directHref.equals(href.toString())) {
-                      //Try to also resolve the topic ID using the direct href
-                      try {
-                        URI directTarget = keyDef.source.resolve(new URI(directHref));
-                        URI directTopicFile = currentFile.resolve(stripFragment(directTarget));
-                        topicId = getFirstTopicId(directTopicFile);
-                      } catch (URISyntaxException e) {
-                        //Ignore
-                      }
-                    }
-                  }
-                }
-                final URI targetOutput = normalizeHrefValue(relativeTarget, elementId, topicId);
-                XMLUtils.addOrSetAttribute(resAtts, refAttr, targetOutput.toString());
+              }
 
-                if (keyDef.scope != null && !keyDef.scope.equals(ATTR_SCOPE_VALUE_LOCAL)) {
-                  XMLUtils.addOrSetAttribute(resAtts, ATTRIBUTE_NAME_SCOPE, keyDef.scope);
-                } else {
-                  XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_SCOPE);
-                }
-                if (keyDef.format != null && !keyDef.format.equals(ATTR_FORMAT_VALUE_DITA)) {
-                  XMLUtils.addOrSetAttribute(resAtts, ATTRIBUTE_NAME_FORMAT, keyDef.format);
-                } else {
-                  XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_FORMAT);
-                }
-
-                // TODO: This should be a separate SAX filter
-                if (!ATTR_PROCESSING_ROLE_VALUE_RESOURCE_ONLY.equals(atts.getValue(ATTRIBUTE_NAME_PROCESSING_ROLE))) {
-                  final URI f = currentFile.resolve(targetOutput);
-                  normalProcessingRoleTargets.add(f);
-                }
+              if (keyDef.scope != null && !keyDef.scope.equals(ATTR_SCOPE_VALUE_LOCAL)) {
+                XMLUtils.addOrSetAttribute(resAtts, ATTRIBUTE_NAME_SCOPE, keyDef.scope);
               } else {
-                valid = true;
-                if (href.isAbsolute() || (keyDef.scope != null && keyDef.scope.equals(ATTR_SCOPE_VALUE_EXTERNAL))) {
-                  final URI targetOutput = normalizeHrefValue(href, elementId);
-                  XMLUtils.addOrSetAttribute(resAtts, refAttr, targetOutput.toString());
-                } else { //Adjust path for peer or local references with relative path
-                  final URI target = keyDef.source.resolve(href);
-                  final URI relativeTarget = URLUtils.getRelativePath(currentFile, target);
-                  final URI targetOutput = normalizeHrefValue(relativeTarget, elementId);
-                  XMLUtils.addOrSetAttribute(resAtts, refAttr, targetOutput.toString());
-                }
+                XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_SCOPE);
+              }
+              if (keyDef.format != null && !keyDef.format.equals(ATTR_FORMAT_VALUE_DITA)) {
+                XMLUtils.addOrSetAttribute(resAtts, ATTRIBUTE_NAME_FORMAT, keyDef.format);
+              } else {
+                XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_FORMAT);
+              }
+            }
+          } else if (href == null || href.toString().isEmpty()) {
+            // Key definition does not carry an href or href equals "".
+            valid = true;
+            XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_SCOPE);
+            XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_HREF);
+            XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_TYPE);
+            XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_FORMAT);
+          } else {
+            // key does not exist.
+            final MessageBean m = definitionMaps.peek().name() == null
+              ? MessageUtils.getMessage("DOTJ047I", atts.getValue(ATTRIBUTE_NAME_KEYREF))
+              : MessageUtils.getMessage("DOTJ048I", atts.getValue(ATTRIBUTE_NAME_KEYREF), definitionMaps.peek().name());
+            logger.info(m.setLocation(atts).toString());
+          }
 
-                if (keyDef.scope != null && !keyDef.scope.equals(ATTR_SCOPE_VALUE_LOCAL)) {
-                  XMLUtils.addOrSetAttribute(resAtts, ATTRIBUTE_NAME_SCOPE, keyDef.scope);
-                } else {
-                  XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_SCOPE);
-                }
-                if (keyDef.format != null && !keyDef.format.equals(ATTR_FORMAT_VALUE_DITA)) {
-                  XMLUtils.addOrSetAttribute(resAtts, ATTRIBUTE_NAME_FORMAT, keyDef.format);
-                } else {
-                  XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_FORMAT);
+          if (valid) {
+            if (MAP_TOPICREF.matches(currentElement.type)) {
+              for (final XdmNode attr : attrs) {
+                if (!NO_COPY_TOPICREF.contains(attr.getNodeName().getLocalName())) {
+                  XMLUtils.removeAttribute(resAtts, getQName(attr.getNodeName()));
+                  XMLUtils.addOrSetAttribute(resAtts, attr);
                 }
               }
-            } else if (href == null || href.toString().isEmpty()) {
-              // Key definition does not carry an href or href equals "".
-              valid = true;
-              XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_SCOPE);
-              XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_HREF);
-              XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_TYPE);
-              XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_FORMAT);
             } else {
-              // key does not exist.
-              final MessageBean m = definitionMaps.peek().name() == null
-                ? MessageUtils.getMessage("DOTJ047I", atts.getValue(ATTRIBUTE_NAME_KEYREF))
-                : MessageUtils.getMessage(
-                  "DOTJ048I",
-                  atts.getValue(ATTRIBUTE_NAME_KEYREF),
-                  definitionMaps.peek().name()
-                );
-              logger.info(m.setLocation(atts).toString());
-            }
-
-            if (valid) {
-              if (MAP_TOPICREF.matches(currentElement.type)) {
-                for (final XdmNode attr : attrs) {
-                  if (!NO_COPY_TOPICREF.contains(attr.getNodeName().getLocalName())) {
-                    XMLUtils.removeAttribute(resAtts, getQName(attr.getNodeName()));
-                    XMLUtils.addOrSetAttribute(resAtts, attr);
-                  }
-                }
-              } else {
-                for (final XdmNode attr : attrs) {
-                  if (
-                    !NO_COPY_NON_TOPICREF.contains(attr.getNodeName().getLocalName()) &&
-                    (
-                      attr.getNodeName().getLocalName().equals(refAttr) ||
-                      resAtts.getIndex(getQName(attr.getNodeName())) == -1
-                    )
-                  ) {
-                    XMLUtils.removeAttribute(resAtts, getQName(attr.getNodeName()));
-                    XMLUtils.addOrSetAttribute(resAtts, attr);
-                  }
+              for (final XdmNode attr : attrs) {
+                if (
+                  !NO_COPY_NON_TOPICREF.contains(attr.getNodeName().getLocalName()) &&
+                  (
+                    attr.getNodeName().getLocalName().equals(refAttr) ||
+                    resAtts.getIndex(getQName(attr.getNodeName())) == -1
+                  )
+                ) {
+                  XMLUtils.removeAttribute(resAtts, getQName(attr.getNodeName()));
+                  XMLUtils.addOrSetAttribute(resAtts, attr);
                 }
               }
             }
