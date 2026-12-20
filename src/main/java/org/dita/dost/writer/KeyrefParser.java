@@ -843,19 +843,13 @@ public final class KeyrefParser extends AbstractXMLFilter {
                 XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_FORMAT);
               }
             }
-          } else if (href == null || href.toString().isEmpty()) {
+          } else {
             // Key definition does not carry an href or href equals "".
             valid = true;
             XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_SCOPE);
             XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_HREF);
             XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_TYPE);
             XMLUtils.removeAttribute(resAtts, ATTRIBUTE_NAME_FORMAT);
-          } else {
-            // key does not exist.
-            final MessageBean m = definitionMaps.peek().name() == null
-              ? MessageUtils.getMessage("DOTJ047I", atts.getValue(ATTRIBUTE_NAME_KEYREF))
-              : MessageUtils.getMessage("DOTJ048I", atts.getValue(ATTRIBUTE_NAME_KEYREF), definitionMaps.peek().name());
-            logger.info(m.setLocation(atts).toString());
           }
 
           if (valid) {
