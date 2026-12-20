@@ -762,10 +762,10 @@ public final class KeyrefParser extends AbstractXMLFilter {
         }
 
         keyDef = definitionMaps.peek().get(keyName);
-        final XdmNode elem = keyDef != null ? keyDef.element : null;
 
         // If definition is not null
         if (keyDef != null) {
+          final XdmNode elem = keyDef.element;
           final List<XdmNode> attrs = elem.select(attribute()).asList();
           final URI href = keyDef.href;
 
