@@ -15,6 +15,7 @@ import static org.dita.dost.util.URLUtils.toURI;
 import java.io.*;
 import java.net.URI;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.transform.Source;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.dom.DOMSource;
@@ -54,7 +55,7 @@ public class CacheStore extends AbstractStore implements Store {
   public CacheStore(final File tempDir, final XMLUtils xmlUtils) {
     super(tempDir, xmlUtils);
     fallback = new StreamStore(tempDir, xmlUtils);
-    this.cache = new HashMap<>();
+    this.cache = new ConcurrentHashMap<>();
   }
 
   @Override
