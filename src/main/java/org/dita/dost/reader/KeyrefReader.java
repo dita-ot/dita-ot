@@ -250,7 +250,7 @@ public final class KeyrefReader implements AbstractReader {
                 : copy.attribute(ATTRIBUTE_NAME_HREF)
           );
           final String scope = getCascadeValue(copy, ATTRIBUTE_NAME_SCOPE);
-          final String format = copy.attribute(ATTRIBUTE_NAME_FORMAT);
+          final String format = getCascadeValue(copy, ATTRIBUTE_NAME_FORMAT);
           final KeyDef keyDef = new KeyDef(key, href, scope, format, currentFile, copy, ditaArchVersion);
           keyDefs.put(key, keyDef);
         }

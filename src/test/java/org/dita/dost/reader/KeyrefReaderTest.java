@@ -606,6 +606,19 @@ public class KeyrefReaderTest {
   }
 
   @Test
+  public void testCascadeScopeAndFormat() {
+    final File filename = new File(srcDir, "cascadeScopeFormat.ditamap");
+
+    keyrefreader.read(filename.toURI(), readMap(filename));
+    final KeyScope root = keyrefreader.getKeyDefinition();
+
+    assertEquals("peer", root.get("inherited").scope);
+    assertEquals("html", root.get("inherited").format);
+    assertEquals("local", root.get("explicit").scope);
+    assertEquals("dita", root.get("explicit").format);
+  }
+
+  @Test
   public void testCopyto() {
     final File filename = new File(srcDir, "copyto.ditamap");
 
