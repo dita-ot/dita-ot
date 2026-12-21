@@ -1,0 +1,7 @@
+<map xmlns:ditaarch="http://dita.oasis-open.org/architecture/2005/" class="- map/map "
+  domains="(map mapgroup-d)" ditaarch:DITAArchVersion="1.3">
+  <topicgroup class="+ map/topicref mapgroup-d/topicgroup " format="html" scope="peer">
+    <keydef class="+ map/topicref mapgroup-d/keydef " href="inherited.html" keys="inherited"/>
+    <keydef class="+ map/topicref mapgroup-d/keydef " format="dita" href="explicit.dita" keys="explicit" scope="local"/>
+  </topicgroup>
+</map>
