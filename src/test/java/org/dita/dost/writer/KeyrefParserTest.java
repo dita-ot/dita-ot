@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -616,6 +617,7 @@ public class KeyrefParserTest {
         "overrideFormatArgs",
         "topicrefArgs",
         "imageArgs",
+        "multipleKeyrefAttributesArgs",
       }
     )
     void testProcessElement(
@@ -700,6 +702,70 @@ public class KeyrefParserTest {
         "foo-copy-to.dita#topic-id/element-id"
       );
       assertEquals(exp, toMap(act));
+    }
+
+    static Stream<Arguments> multipleKeyrefAttributesArgs() {
+      var datakeyrefFirst = new LinkedHashMap<String, String>();
+      datakeyrefFirst.put(ATTRIBUTE_NAME_DATAKEYREF, ATTRIBUTE_NAME_DATA);
+      datakeyrefFirst.put(ATTRIBUTE_NAME_CODEBASEKEYREF, ATTRIBUTE_NAME_CODEBASE);
+      var codebasekeyrefFirst = new LinkedHashMap<String, String>();
+      codebasekeyrefFirst.put(ATTRIBUTE_NAME_CODEBASEKEYREF, ATTRIBUTE_NAME_CODEBASE);
+      codebasekeyrefFirst.put(ATTRIBUTE_NAME_DATAKEYREF, ATTRIBUTE_NAME_DATA);
+      var src = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_OBJECT.toString(),
+        ATTRIBUTE_NAME_DATAKEYREF,
+        "foo",
+        ATTRIBUTE_NAME_CODEBASEKEYREF,
+        "bar"
+      );
+      var onlyKeyref = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_OBJECT.toString(),
+        ATTRIBUTE_NAME_DATAKEYREF,
+        "foo",
+        ATTRIBUTE_NAME_CODEBASEKEYREF,
+        "bar",
+        ATTRIBUTE_NAME_DATA,
+        "foo.dita"
+      );
+      var bothKeys = Map.of(
+        ATTRIBUTE_NAME_CLASS,
+        TOPIC_OBJECT.toString(),
+        ATTRIBUTE_NAME_DATAKEYREF,
+        "foo",
+        ATTRIBUTE_NAME_CODEBASEKEYREF,
+        "bar",
+        ATTRIBUTE_NAME_DATA,
+        "foo.dita",
+        ATTRIBUTE_NAME_CODEBASE,
+        "bar.dita"
+      );
+      var fooKey = createKeyScope("foo", "foo.dita", null, null);
+      var bothScope = KeyScope.merge(fooKey, createKeyScope("bar", "bar.dita", null, null));
+      return Stream.of(
+        Arguments.of(
+          "datakeyref and codebasekeyref, both defined",
+          bothScope,
+          new KeyrefParser.KeyrefInfo(TOPIC_OBJECT, datakeyrefFirst, false, true),
+          src,
+          bothKeys
+        ),
+        Arguments.of(
+          "datakeyref and codebasekeyref, codebasekeyref undefined",
+          fooKey,
+          new KeyrefParser.KeyrefInfo(TOPIC_OBJECT, datakeyrefFirst, false, true),
+          src,
+          onlyKeyref
+        ),
+        Arguments.of(
+          "codebasekeyref and datakeyref, codebasekeyref undefined",
+          fooKey,
+          new KeyrefParser.KeyrefInfo(TOPIC_OBJECT, codebasekeyrefFirst, false, true),
+          src,
+          onlyKeyref
+        )
+      );
     }
 
     private static KeyScope createKeyScope(String keys, String href, String format, String scope) {
