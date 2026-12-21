@@ -503,7 +503,9 @@ public class ChunkModule extends AbstractPipelineModuleImpl {
     //                        .build();
     //                job.add(dstFi);
     //            }
-    (parallel ? chunks.stream().parallel() : chunks.stream()).map(chunk -> {
+    chunks
+      .stream()
+      .map(chunk -> {
         var dst = removeFragment(chunk.dst());
         var tmp = addSuffixToPath(dst, "tmp");
         logger.info("Generate chunk {0} to {1}", dst, tmp);
