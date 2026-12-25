@@ -1,0 +1,7 @@
+---
+$schema: "../../../../../../main/resources/project.json"
+deliverables:
+- context:
+    input: "site.ditamap"
+  output: "./site"
+  publication: {}

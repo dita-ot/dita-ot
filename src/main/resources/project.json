@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.dita-ot.org/project.json",
+  "title": "Publication project",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Schema location for editors; ignored when reading the project file",
+      "type": "string"
+    },
+    "includes": {
+      "description": "Include project files",
+      "$ref": "#/$defs/uriList"
+    },
+    "deliverables": {
+      "description": "Project deliverables",
+      "oneOf": [
+        { "$ref": "#/$defs/deliverable" },
+        { "type": "array", "items": { "$ref": "#/$defs/deliverable" } }
+      ]
+    },
+    "publications": {
+      "description": "Publications",
+      "oneOf": [
+        { "$ref": "#/$defs/publication" },
+        { "type": "array", "items": { "$ref": "#/$defs/publication" } }
+      ]
+    },
+    "contexts": {
+      "description": "Contexts",
+      "oneOf": [
+        { "$ref": "#/$defs/context" },
+        { "type": "array", "items": { "$ref": "#/$defs/context" } }
+      ]
+    }
+  },
+  "$defs": {
+    "uri": {
+      "description": "URI reference with length at least 1",
+      "type": "string",
+      "minLength": 1
+    },
+    "uriList": {
+      "description": "One URI reference or an array of them",
+      "oneOf": [
+        { "$ref": "#/$defs/uri" },
+        { "type": "array", "items": { "$ref": "#/$defs/uri" } }
+      ]
+    },
+    "id": {
+      "description": "Identifier; an XML NCName",
+      "type": "string",
+      "pattern": "^[_\\p{L}][-._\\p{L}\\p{N}]*$"
+    },
+    "deliverable": {
+      "description": "Project deliverable",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["context", "output", "publication"],
+      "properties": {
+        "name": { "type": "string" },
+        "id": { "$ref": "#/$defs/id" },
+        "context": { "$ref": "#/$defs/context" },
+        "output": {
+          "description": "Output directory",
+          "$ref": "#/$defs/uri"
+        },
+        "publication": { "$ref": "#/$defs/publication" }
+      }
+    },
+    "context": {
+      "description": "Context, or a reference to one with idref",
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [{ "required": ["input"] }, { "required": ["idref"] }],
+      "properties": {
+        "name": { "type": "string" },
+        "id": { "$ref": "#/$defs/id" },
+        "idref": {
+          "description": "Reference to a context",
+          "$ref": "#/$defs/id"
+        },
+        "input": {
+          "description": "Input resources",
+          "$ref": "#/$defs/uriList"
+        },
+        "profiles": { "$ref": "#/$defs/profiles" }
+      }
+    },
+    "profiles": {
+      "description": "Filter and highlight profile",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ditavals": {
+          "description": "DITAVAL profile resources",
+          "$ref": "#/$defs/uriList"
+        }
+      }
+    },
+    "publication": {
+      "description": "Publication, or a reference to one with idref",
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [{ "required": ["transtype"] }, { "required": ["idref"] }],
+      "properties": {
+        "name": { "type": "string" },
+        "id": { "$ref": "#/$defs/id" },
+        "idref": {
+          "description": "Reference to a publication",
+          "$ref": "#/$defs/id"
+        },
+        "transtype": { "type": "string" },
+        "params": {
+          "description": "Publication parameters",
+          "oneOf": [
+            { "$ref": "#/$defs/param" },
+            { "type": "array", "items": { "$ref": "#/$defs/param" } }
+          ]
+        },
+        "profiles": { "$ref": "#/$defs/profiles" }
+      }
+    },
+    "param": {
+      "description": "Publication parameter",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "oneOf": [
+        { "required": ["value"], "properties": { "value": { "type": "string" } } },
+        { "required": ["href"], "properties": { "href": { "$ref": "#/$defs/uri" } } },
+        { "required": ["path"], "properties": { "path": { "type": "string" } } }
+      ],
+      "properties": {
+        "name": { "type": "string" },
+        "value": { "type": ["string", "null"] },
+        "href": { "oneOf": [{ "$ref": "#/$defs/uri" }, { "type": "null" }] },
+        "path": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

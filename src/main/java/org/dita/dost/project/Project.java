@@ -25,7 +25,7 @@ public record Project(
 ) {
   public static Project build(final ProjectBuilder src, final URI base) {
     final Project project = new Project(
-      toStream(src.deliverables)
+      toStream(src.deliverables())
         .map(deliverable ->
           new Deliverable(
             deliverable.name(),
@@ -36,9 +36,9 @@ public record Project(
           )
         )
         .collect(Collectors.toList()),
-      toStream(src.includes).map(include -> new ProjectRef(resolveURI(include, base))).collect(Collectors.toList()),
-      toStream(src.publications).map(publication -> build(publication, base)).collect(Collectors.toList()),
-      toStream(src.contexts).map(context -> build(context, base)).collect(Collectors.toList())
+      toStream(src.includes()).map(include -> new ProjectRef(resolveURI(include, base))).collect(Collectors.toList()),
+      toStream(src.publications()).map(publication -> build(publication, base)).collect(Collectors.toList()),
+      toStream(src.contexts()).map(context -> build(context, base)).collect(Collectors.toList())
     );
     return project;
   }
