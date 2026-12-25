@@ -220,6 +220,9 @@ tasks.register('buildLocal', JavaExec) {
   dependsOn copyInstall, ":fo:copyInstall", ":fop:copyInstall", ":htmlhelp:copyInstall", ":html5:compileSass"
     group = "build"
     description = "Build local development environment to run application locally"
+    mustRunAfter {
+        subprojects.collectMany { it.tasks.matching { t -> t.name in ['compileTestJava', 'processTestResources', 'test'] } }
+    }
     mainClass = "org.apache.tools.ant.launch.Launcher"
     classpath = sourceSets.main.runtimeClasspath + files("${projectDir}/src/main", "${projectDir}/src/main/config")
     workingDir file("${projectDir}/src/main")
