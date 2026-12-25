@@ -11,17 +11,17 @@
 <reltable class="- map/reltable " toc="no">
 <relrow class="- map/relrow ">
 <relcell class="- map/relcell " toc="no">
-<topicref class="- map/topicref " href="subdir/subdirtopic.dita" toc="no" type="topic"><topicmeta class="- map/topicmeta "><navtitle class="- topic/navtitle topic/titlealt alternativeTitles-d/navtitle "
-           title-role="navigation">Topic in the subdir</navtitle><?ditaot usertext?><linktext class="- map/linktext ">Pull prod name to link text: <ph class="- topic/ph ">REUSED PRODNAME</ph>
-</linktext><?ditaot usershortdesc?><shortdesc class="- map/shortdesc ">Also link to myself because why not: <xref class="- topic/xref " href="subdir/subdirtopic.dita"/></shortdesc></topicmeta></topicref>
+<topicref class="- map/topicref " href="subdir/subsubdir/subsubdirtopic.dita" toc="no" type="topic"><topicmeta class="- map/topicmeta "><navtitle class="- topic/navtitle topic/titlealt alternativeTitles-d/navtitle "
+           title-role="navigation">Topic in sub sub dir</navtitle><?ditaot usertext?><linktext class="- map/linktext ">Pull prod name to link text: <ph class="- topic/ph ">REUSED PRODNAME</ph>
+</linktext><?ditaot usershortdesc?><shortdesc class="- map/shortdesc ">Also link to myself because why not: <xref class="- topic/xref " href="subdir/subsubdir/subsubdirtopic.dita"/></shortdesc></topicmeta></topicref>
 </relcell>
 </relrow>
 </reltable><reltable class="- map/reltable " toc="no">
 <relrow class="- map/relrow ">
 <relcell class="- map/relcell " toc="no">
-<topicref class="- map/topicref " href="subdir/subsubdir/subsubdirtopic.dita" toc="no" type="topic"><topicmeta class="- map/topicmeta "><navtitle class="- topic/navtitle topic/titlealt alternativeTitles-d/navtitle "
-           title-role="navigation">Topic in sub sub dir</navtitle><?ditaot usertext?><linktext class="- map/linktext ">Pull prod name to link text: <ph class="- topic/ph ">REUSED PRODNAME</ph>
-</linktext><?ditaot usershortdesc?><shortdesc class="- map/shortdesc ">Also link to myself because why not: <xref class="- topic/xref " href="subdir/subsubdir/subsubdirtopic.dita"/></shortdesc></topicmeta></topicref>
+<topicref class="- map/topicref " href="subdir/subdirtopic.dita" toc="no" type="topic"><topicmeta class="- map/topicmeta "><navtitle class="- topic/navtitle topic/titlealt alternativeTitles-d/navtitle "
+           title-role="navigation">Topic in the subdir</navtitle><?ditaot usertext?><linktext class="- map/linktext ">Pull prod name to link text: <ph class="- topic/ph ">REUSED PRODNAME</ph>
+</linktext><?ditaot usershortdesc?><shortdesc class="- map/shortdesc ">Also link to myself because why not: <xref class="- topic/xref " href="subdir/subdirtopic.dita"/></shortdesc></topicmeta></topicref>
 </relcell>
 </relrow>
 </reltable></map>
