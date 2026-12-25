@@ -26,7 +26,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import javax.xml.XMLConstants;
 import net.sf.saxon.event.NamespaceReducer;
 import net.sf.saxon.event.PipelineConfiguration;
 import net.sf.saxon.event.Receiver;
@@ -34,8 +33,6 @@ import net.sf.saxon.event.ReceiverOption;
 import net.sf.saxon.expr.parser.Loc;
 import net.sf.saxon.om.*;
 import net.sf.saxon.s9api.*;
-import net.sf.saxon.s9api.push.Container;
-import net.sf.saxon.s9api.streams.Steps;
 import net.sf.saxon.serialize.SerializationProperties;
 import net.sf.saxon.trans.XPathException;
 import org.dita.dost.exception.DITAOTException;
@@ -71,12 +68,9 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
 
   /** Module parameter: replace resolved keyref attributes with dita-ot:orig-keyref. */
   private static final String PARAM_REPLACE_KEYREF = "replace-keyref";
-  //  /** Serialize key space. */
-  //  private static final String PARAM_STORE_KEY_SPACE = "store-key-space";
 
   private TempFileNameScheme tempFileNameScheme;
   private boolean replaceKeyref;
-  //  private boolean storeKeySpace;
   private KeyScope rootScope;
   final Set<URI> normalProcessingRole = new HashSet<>();
   final Map<URI, Integer> usage = new HashMap<>();
@@ -103,7 +97,6 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
 
   private void init(AbstractPipelineInput input) {
     replaceKeyref = Boolean.parseBoolean(input.getAttribute(PARAM_REPLACE_KEYREF));
-    //    storeKeySpace = Boolean.parseBoolean(input.getAttribute(PARAM_STORE_KEY_SPACE));
     if (fileInfoFilter == null) {
       fileInfoFilter =
         f ->
@@ -216,16 +209,6 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
         job.add(b.build());
       }
     }
-
-    //    if (storeKeySpace) {
-    //      var keySpaceFile = job.tempDirURI.resolve(".key-space.xml");
-    //      logger.info("Writing " + keySpaceFile);
-    //      try {
-    //        job.getStore().writeDocument(writeKeyScope(rootScope), keySpaceFile);
-    //      } catch (IOException e) {
-    //        throw new DITAOTException("Failed to store key space: " + e.getMessage(), e);
-    //      }
-    //    }
 
     try {
       job.write();
@@ -614,111 +597,4 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
       throw new DITAOTException("Failed to write map: " + e.getMessage(), e);
     }
   }
-  //  /**
-  //   * Serialize key scope.
-  //   */
-  //  XdmNode writeKeyScope(KeyScope keyScope) {
-  //    var dest = new XdmDestination();
-  //    try {
-  //      var push = xmlUtils.getProcessor().newPush(dest);
-  //      var doc = push.document(true);
-  //      writeKeyScope(keyScope, doc);
-  //      doc.close();
-  //      return dest.getXdmNode();
-  //    } catch (SaxonApiException e) {
-  //      throw new RuntimeException(e);
-  //    }
-  //  }
-  //
-  //  private void writeKeyScope(KeyScope keyScope, Container parent) throws SaxonApiException {
-  //    var elem = parent.element("keyScope");
-  //    elem.attribute("id", keyScope.id());
-  //    elem.attribute("name", keyScope.name());
-  //    for (var keyDef : keyScope.keyDefinition().values()) {
-  //      writeKeyDef(keyDef, elem);
-  //    }
-  //    for (KeyScope childScope : keyScope.childScopes()) {
-  //      writeKeyScope(childScope, elem);
-  //    }
-  //    elem.close();
-  //  }
-  //
-  //  private void writeKeyDef(KeyDef keyDef, Container parent) throws SaxonApiException {
-  //    var elem = parent.element("keyDef");
-  //    elem.attribute("format", keyDef.format);
-  //    elem.attribute("keys", keyDef.keys);
-  //    elem.attribute("scope", keyDef.scope);
-  //    if (keyDef.href != null) {
-  //      elem.attribute("href", keyDef.href.toString());
-  //    }
-  //    elem.attribute("version", Integer.toString(keyDef.version));
-  //    copy(keyDef.element, elem);
-  //    elem.close();
-  //  }
-  //
-  //  private static void copy(XdmNode node, Container out) throws SaxonApiException {
-  //    switch (node.getNodeKind()) {
-  //      case DOCUMENT -> {
-  //        for (var child : node.children()) {
-  //          copy(child, out);
-  //        }
-  //      }
-  //      case ELEMENT -> {
-  //        var elem = out.element(node.getNodeName());
-  //        for (var ns : node.select(Steps.namespace()).toList()) {
-  //          var prefix = ns.getNodeName() == null ? XMLConstants.DEFAULT_NS_PREFIX : ns.getNodeName().getLocalName();
-  //          if (!prefix.equals(XMLConstants.XML_NS_PREFIX)) {
-  //            elem.namespace(prefix, ns.getStringValue());
-  //          }
-  //        }
-  //        for (var attr : node.select(Steps.attribute()).toList()) {
-  //          elem.attribute(attr.getNodeName(), attr.getStringValue());
-  //        }
-  //        for (var child : node.children()) {
-  //          copy(child, elem);
-  //        }
-  //        elem.close();
-  //      }
-  //      case TEXT -> out.text(node.getStringValue());
-  //      case COMMENT -> {}
-  //      case PROCESSING_INSTRUCTION -> out.processingInstruction(
-  //        node.getNodeName().getLocalName(),
-  //        node.getStringValue()
-  //      );
-  //      default -> throw new IllegalArgumentException(node.getNodeKind().toString());
-  //    }
-  //  }
-  //
-  //  /**
-  //   * Deserialize key scope.
-  //   */
-  //  KeyScope readKeyScope(XdmNode keyScope) {
-  //    var id = keyScope.attribute("id");
-  //    var name = keyScope.attribute("name");
-  //    var keyDefinition = keyScope
-  //      .select(child("keyDef"))
-  //      .map(this::readKeyDef)
-  //      .collect(Collectors.toMap(keyDef -> keyDef.keys, keyDef -> keyDef));
-  //    var childScopes = keyScope.select(child("keyScope")).map(this::readKeyScope).toList();
-  //    return new KeyScope(id, name, keyDefinition, childScopes);
-  //  }
-  //
-  //  KeyDef readKeyDef(XdmNode keyDef) {
-  //    var keys = keyDef.attribute("keys");
-  //    var href = keyDef.attribute("href");
-  //    var scope = keyDef.attribute("scope");
-  //    var format = keyDef.attribute("format");
-  //    var source = keyDef.attribute("source");
-  //    var element = keyDef.select(child()).firstItem();
-  //    var version = Integer.parseInt(keyDef.attribute("version"));
-  //    return new KeyDef(
-  //      keys,
-  //      href != null ? URI.create(href) : null,
-  //      scope,
-  //      format,
-  //      source != null ? URI.create(source) : null,
-  //      element,
-  //      version
-  //    );
-  //  }
 }

@@ -25,7 +25,6 @@ import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.stream.StreamSource;
-import net.sf.saxon.dom.NodeOverNodeInfo;
 import net.sf.saxon.event.Receiver;
 import net.sf.saxon.s9api.DOMDestination;
 import net.sf.saxon.s9api.SaxonApiException;
@@ -456,26 +455,4 @@ public class KeyrefModuleTest {
     XdmNode node = destination.getXdmNode();
     assertNotNull(node);
   }
-  //  @Test
-  //  void testWriteKeySpace() throws SaxonApiException, IOException, SAXException {
-  //    module.setXmlUtils(xmlUtils);
-  //    var dest = new XdmDestination();
-  //    var push = xmlUtils.getProcessor().newPush(dest);
-  //    var doc = push.document(true);
-  //    doc.element("keydef");
-  //    doc.close();
-  //    var element = dest.getXdmNode().select(Steps.child()).firstItem();
-  //    var src = new KeyScope(
-  //      "scope",
-  //      "scope",
-  //      Map.of("key", new KeyDef("key", create("target.dita"), null, null, null, element, 1)),
-  //      emptyList()
-  //    );
-  //    var act = module.writeKeyScope(src);
-  //
-  //    var actDoc = b.newDocument();
-  //    xmlUtils.getProcessor().writeXdmValue(act, new DOMDestination(actDoc));
-  //    var exp = b.parse(new File(expDir, "testWriteKeySpace.xml"));
-  //    assertXMLEqual(exp, actDoc);
-  //  }
 }
