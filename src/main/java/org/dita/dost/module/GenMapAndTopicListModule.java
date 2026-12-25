@@ -887,7 +887,7 @@ public final class GenMapAndTopicListModule extends SourceReaderModule {
         final URI src = filteredCopyTo.get(fs.src());
         // correct copy-to
         if (src != null) {
-          job.add(fs.src(src).build());
+          job.add(fs.result(fs.src()).src(src).build());
         } else {
           job.add(fs.build());
         }
@@ -934,11 +934,7 @@ public final class GenMapAndTopicListModule extends SourceReaderModule {
     final Map<URI, URI> copyTo,
     final Collection<FileInfo.Builder> fileInfos
   ) {
-    final Set<URI> fileinfoTargets = fileInfos
-      .stream()
-      .filter(fi -> Objects.equals(fi.src(), fi.result()))
-      .map(FileInfo.Builder::result)
-      .collect(Collectors.toSet());
+    final Set<URI> fileinfoTargets = fileInfos.stream().map(FileInfo.Builder::src).collect(Collectors.toSet());
     return copyTo
       .entrySet()
       .stream()
