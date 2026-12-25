@@ -52,7 +52,7 @@ See the accompanying LICENSE file for applicable license.
     </dita-ot-fail>
 
     <init-project storeType="${store-type}">
-      <param name="temp-file-name-scheme" value="org.dita.dost.module.reader.HashTempFileScheme"/>
+      <param name="temp-file-name-scheme" value="org.dita.dost.module.reader.DefaultTempFileScheme"/>
     </init-project>
 
     <condition property="clean-preprocess.use-result-filename" value="true">
