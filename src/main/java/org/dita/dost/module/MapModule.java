@@ -33,7 +33,7 @@ import org.dita.dost.util.Job.FileInfo;
 public class MapModule extends AbstractPipelineModuleImpl {
 
   private final Predicate<FileInfo> fileInfoFilter = fi -> {
-//    return DitaUtils.isDitaMap(fi) && (fi.isInput() || fi.isResourceOnly());
+    //    return DitaUtils.isDitaMap(fi) && (fi.isInput() || fi.isResourceOnly());
     return DitaUtils.isDitaMap(fi) && (fi.isInput() || fi.isInputResource());
   };
 
