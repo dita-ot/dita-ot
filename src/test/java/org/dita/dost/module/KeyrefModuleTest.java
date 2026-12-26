@@ -54,6 +54,7 @@ public class KeyrefModuleTest {
 
   private static final File baseDir = TestUtils.getResourceDir(KeyrefModuleTest.class);
   private static final URI subMap = new File(baseDir, "src" + File.separator + "submap.ditamap").toURI();
+  private static final File expDir = new File(baseDir, "exp");
 
   private final DocumentBuilder b;
   private File tempDir;
