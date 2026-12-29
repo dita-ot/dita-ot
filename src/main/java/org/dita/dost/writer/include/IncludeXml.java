@@ -40,7 +40,12 @@ final class IncludeXml {
 
   boolean include(final Attributes atts) {
     final URI hrefValue = toURI(atts.getValue(ATTRIBUTE_NAME_HREF));
-    final Job.FileInfo fileInfo = job.getFileInfo(stripFragment(currentFile.resolve(hrefValue)));
+    final URI file = stripFragment(currentFile.resolve(hrefValue));
+    final Job.FileInfo fileInfo = job.getFileInfo(file);
+    if (fileInfo == null) {
+      logger.error("Failed to process include {}: file is external or not part of the publication", file);
+      return false;
+    }
     try {
       final XdmNode doc = job.getStore().getImmutableNode(fileInfo.src());
       final XdmNode src;

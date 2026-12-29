@@ -24,8 +24,13 @@ import org.xml.sax.helpers.AttributesImpl;
  * Normalize content.
  *
  * <ul>
- *   <li>Add default metadata {@code cascade} attribute value.</li>
- *   <li>Strip redundant whitespace from {@code domains} attribute value.</li>
+ *   <li>Add the default {@code cascade} attribute value to a map that has none.</li>
+ *   <li>Strip redundant whitespace from the {@code domains} and {@code specializations} attribute values of maps
+ *   and topics.</li>
+ *   <li>Derive the {@code specializations} attribute value from {@code domains}, and {@code domains} from
+ *   {@code specializations}.</li>
+ *   <li>Declare the {@code dita-ot} namespace prefix on the root element.</li>
+ *   <li>Convert DITA 1.x {@code mathmlref} to DITA 2.0 {@code mathmlref} to use common embedding process.</li>
  * </ul>
  */
 public final class NormalizeFilter extends AbstractXMLFilter {
@@ -85,6 +90,12 @@ public final class NormalizeFilter extends AbstractXMLFilter {
         }
         XMLUtils.addOrSetAttribute(res, ATTRIBUTE_NAME_SPECIALIZATIONS, normalized);
         XMLUtils.addOrSetAttribute(res, ATTRIBUTE_NAME_DOMAINS, specializationsToDomains(normalized));
+      }
+    } else if (MATHML_D_MATHMLREF.matches(cls)) {
+      if (res == null) {
+        res = new AttributesImpl(atts);
+        XMLUtils.addOrSetAttribute(res, ATTRIBUTE_NAME_CLASS, MATHML_D_MATHMLREF_2.toString());
+        XMLUtils.addOrSetAttribute(res, ATTRIBUTE_NAME_PARSE, "xml");
       }
     }
 
