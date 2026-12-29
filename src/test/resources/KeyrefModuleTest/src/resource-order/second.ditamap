@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map class="- map/map ">
+  <keydef class="+ map/topicref mapgroup-d/keydef " keys="key" processing-role="resource-only">
+    <topicmeta class="- map/topicmeta ">
+      <keywords class="- topic/keywords ">
+        <keyword class="- topic/keyword ">Second</keyword>
+      </keywords>
+    </topicmeta>
+  </keydef>
+</map>

@@ -180,9 +180,11 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
     }
 
     final Set<String> topicsInMap = doc
-      .select(descendant(MAP_TOPICREF.matcher()).where(isDitaFormat()).then(attribute(ATTRIBUTE_NAME_HREF)))
-      .map(node -> {
-        final URI href = stripFragment(job.tempDirURI.resolve(mapFile).resolve(node.getStringValue()));
+      .select(descendant(MAP_TOPICREF.matcher()).where(isDitaFormat()))
+      .map(this::getReference)
+      .filter(Objects::nonNull)
+      .map(reference -> {
+        final URI href = stripFragment(job.tempDirURI.resolve(mapFile).resolve(reference));
         return job.tempDirURI.relativize(href).toString();
       })
       .collect(Collectors.toSet());
@@ -349,6 +351,15 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
       Objects.requireNonNull(scope);
       Objects.requireNonNull(in);
     }
+  }
+
+  /**
+   * Get the file that {@link #walkMap} resolves for a topic reference: the {@code copy-to} target if there is one,
+   * not the source topic. {@code null} if the element doesn't refer to a file.
+   */
+  private String getReference(final XdmNode elem) {
+    final QName attrName = getReferenceAttribute(elem);
+    return attrName != null ? elem.getAttributeValue(attrName) : null;
   }
 
   private QName getReferenceAttribute(final XdmNode elem) {

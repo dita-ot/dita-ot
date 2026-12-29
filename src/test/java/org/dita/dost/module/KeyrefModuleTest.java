@@ -21,9 +21,9 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.nio.file.Files;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -51,6 +51,8 @@ import org.dita.dost.util.XMLUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.w3c.dom.Document;
 import org.xml.sax.SAXException;
 
@@ -461,85 +463,64 @@ public class KeyrefModuleTest {
   }
 
   @Test
-  public void execute_firstResourceMapDefinesKey() throws Exception {
-    final List<String> resources = List.of("first.ditamap", "second.ditamap");
+  public void execute_resolvesKeysInTopicReferencedOnlyWithCopyTo() throws Exception {
+    TestUtils.copy(new File(baseDir, "src" + File.separator + "copyto"), tempDir);
+    module.setJob(new Job(tempDir, new StreamStore(tempDir, xmlUtils)));
+    module.setXmlUtils(xmlUtils);
 
-    assertEquals("first.ditamap", resolveWithResourceMaps(resources, resources));
-    assertEquals("second.ditamap", resolveWithResourceMaps(resources, List.of("second.ditamap", "first.ditamap")));
+    module.execute(new PipelineHashIO());
+
+    assertXMLEqual(
+      b.parse(new File(expDir, "copyto" + File.separator + "source.dita")),
+      b.parse(new File(tempDir, "source.dita"))
+    );
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "first, second", "second, first" })
+  public void execute_firstResourceMapDefinesKey(final String first, final String second) throws Exception {
+    executeWithResources("resource-order", first + ".ditamap", second + ".ditamap");
+
+    assertXMLEqual(
+      b.parse(new File(expDir, "resource-order" + File.separator + first + ".dita")),
+      b.parse(new File(tempDir, "topic.dita"))
+    );
   }
 
   @Test
   public void execute_ignoresKeysOfMapThatIsNotListedAsResource() throws Exception {
-    assertEquals("", resolveWithResourceMaps(List.of("submap.ditamap"), List.of("other.ditamap")));
+    executeWithResources("resource-submap", "keys.ditamap");
+
+    assertXMLEqual(
+      b.parse(new File(expDir, "resource-submap" + File.separator + "topic.dita")),
+      b.parse(new File(tempDir, "topic.dita"))
+    );
   }
 
   /**
-   * Resolve a key reference in a topic when each resource map defines the key with its own file name as the value.
+   * Run the module on a test directory where all maps except the input map are marked as resources, like the reader
+   * modules do for listed resource maps and their submaps.
    *
-   * @param resourceMaps maps marked as resources in the job
-   * @param resources    maps in the {@code resources} parameter
-   * @return resolved text
+   * @param resources maps in the {@code resources} parameter
    */
-  private String resolveWithResourceMaps(final List<String> resourceMaps, final List<String> resources)
-    throws Exception {
+  private void executeWithResources(final String testDir, final String... resources) throws Exception {
+    TestUtils.copy(new File(baseDir, "src" + File.separator + testDir), tempDir);
     final Job resourceJob = new Job(tempDir, new StreamStore(tempDir, xmlUtils));
-    resourceJob.setInputDir(tempDir.toURI());
-    resourceJob.setInputMap(create("map.ditamap"));
-    writeFile(
-      "map.ditamap",
-      """
-      <map class="- map/map "><topicref class="- map/topicref " href="topic.dita"/></map>"""
-    );
-    resourceJob.add(createFileInfo("map.ditamap", "ditamap").isInput(true).build());
-    writeFile(
-      "topic.dita",
-      """
-      <topic class="- topic/topic " id="topic">
-        <title class="- topic/title "><ph class="- topic/ph " keyref="key"/></title>
-      </topic>"""
-    );
-    resourceJob.add(createFileInfo("topic.dita", "dita").hasKeyref(true).build());
-    for (final String resourceMap : resourceMaps) {
-      writeFile(
-        resourceMap,
-        """
-        <map class="- map/map ">
-          <keydef class="+ map/topicref mapgroup-d/keydef " keys="key" processing-role="resource-only">
-            <topicmeta class="- map/topicmeta ">
-              <keywords class="- topic/keywords "><keyword class="- topic/keyword ">%s</keyword></keywords>
-            </topicmeta>
-          </keydef>
-        </map>""".formatted(
-            resourceMap
-          )
-      );
-      resourceJob.add(createFileInfo(resourceMap, "ditamap").isInputResource(true).build());
-    }
-    final KeyrefModule keyrefModule = new KeyrefModule();
-    keyrefModule.setLogger(new TestLogger(false));
-    keyrefModule.setJob(resourceJob);
-    keyrefModule.setXmlUtils(xmlUtils);
+    resourceJob
+      .getFileInfo(fi -> "ditamap".equals(fi.format()) && !fi.isInput())
+      .forEach(fi -> resourceJob.add(FileInfo.builder(fi).isInputResource(true).build()));
+    module.setJob(resourceJob);
+    module.setLogger(new TestLogger(false));
+    module.setXmlUtils(xmlUtils);
     final PipelineHashIO input = new PipelineHashIO();
     input.setAttribute(
       ANT_INVOKER_PARAM_RESOURCES,
-      resources
-        .stream()
+      Stream
+        .of(resources)
         .map(resource -> new File(tempDir, resource).getAbsolutePath())
         .collect(Collectors.joining(File.pathSeparator))
     );
 
-    keyrefModule.execute(input);
-
-    final Document act = b.parse(new File(tempDir, "topic.dita"));
-    return act.getElementsByTagName("ph").item(0).getTextContent();
-  }
-
-  private void writeFile(final String name, final String content) throws IOException {
-    Files.writeString(tempDir.toPath().resolve(name), content);
-  }
-
-  private Builder createFileInfo(final String name, final String format) {
-    final URI file = new File(tempDir, name).toURI();
-    return new Builder().uri(create(name)).src(file).result(file).format(format);
+    module.execute(input);
   }
 }

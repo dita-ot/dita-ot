@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job>
+  <property name="user.input.dir.uri">
+    <string>file:/src/</string>
+  </property>
+  <files>
+    <file src="file:/src/map.ditamap" uri="map.ditamap" path="map.ditamap" result="file:/src/map.ditamap" format="ditamap" input="true"/>
+    <file src="file:/src/source.dita" uri="source.dita" path="source.dita" result="file:/src/source.dita" format="dita" has-keyref="true"/>
+  </files>
+</job>
