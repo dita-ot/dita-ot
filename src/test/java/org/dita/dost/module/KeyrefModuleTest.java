@@ -12,6 +12,7 @@ import static java.net.URI.create;
 import static java.util.Collections.*;
 import static org.dita.dost.TestUtils.assertXMLEqual;
 import static org.dita.dost.TestUtils.createTempDir;
+import static org.dita.dost.util.Constants.ANT_INVOKER_PARAM_RESOURCES;
 import static org.dita.dost.util.Constants.ATTRIBUTE_NAME_HREF;
 import static org.dita.dost.util.Constants.MAP_TOPICREF;
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,7 +21,9 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.util.*;
+import java.util.stream.Collectors;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -37,6 +40,7 @@ import net.sf.saxon.trans.XPathException;
 import org.dita.dost.TestUtils;
 import org.dita.dost.TestUtils.TestLogger;
 import org.dita.dost.module.KeyrefModule.ResolveTask;
+import org.dita.dost.pipeline.PipelineHashIO;
 import org.dita.dost.store.StreamStore;
 import org.dita.dost.util.Job;
 import org.dita.dost.util.Job.FileInfo;
@@ -454,5 +458,88 @@ public class KeyrefModuleTest {
 
     XdmNode node = destination.getXdmNode();
     assertNotNull(node);
+  }
+
+  @Test
+  public void execute_firstResourceMapDefinesKey() throws Exception {
+    final List<String> resources = List.of("first.ditamap", "second.ditamap");
+
+    assertEquals("first.ditamap", resolveWithResourceMaps(resources, resources));
+    assertEquals("second.ditamap", resolveWithResourceMaps(resources, List.of("second.ditamap", "first.ditamap")));
+  }
+
+  @Test
+  public void execute_ignoresKeysOfMapThatIsNotListedAsResource() throws Exception {
+    assertEquals("", resolveWithResourceMaps(List.of("submap.ditamap"), List.of("other.ditamap")));
+  }
+
+  /**
+   * Resolve a key reference in a topic when each resource map defines the key with its own file name as the value.
+   *
+   * @param resourceMaps maps marked as resources in the job
+   * @param resources    maps in the {@code resources} parameter
+   * @return resolved text
+   */
+  private String resolveWithResourceMaps(final List<String> resourceMaps, final List<String> resources)
+    throws Exception {
+    final Job resourceJob = new Job(tempDir, new StreamStore(tempDir, xmlUtils));
+    resourceJob.setInputDir(tempDir.toURI());
+    resourceJob.setInputMap(create("map.ditamap"));
+    writeFile(
+      "map.ditamap",
+      """
+      <map class="- map/map "><topicref class="- map/topicref " href="topic.dita"/></map>"""
+    );
+    resourceJob.add(createFileInfo("map.ditamap", "ditamap").isInput(true).build());
+    writeFile(
+      "topic.dita",
+      """
+      <topic class="- topic/topic " id="topic">
+        <title class="- topic/title "><ph class="- topic/ph " keyref="key"/></title>
+      </topic>"""
+    );
+    resourceJob.add(createFileInfo("topic.dita", "dita").hasKeyref(true).build());
+    for (final String resourceMap : resourceMaps) {
+      writeFile(
+        resourceMap,
+        """
+        <map class="- map/map ">
+          <keydef class="+ map/topicref mapgroup-d/keydef " keys="key" processing-role="resource-only">
+            <topicmeta class="- map/topicmeta ">
+              <keywords class="- topic/keywords "><keyword class="- topic/keyword ">%s</keyword></keywords>
+            </topicmeta>
+          </keydef>
+        </map>""".formatted(
+            resourceMap
+          )
+      );
+      resourceJob.add(createFileInfo(resourceMap, "ditamap").isInputResource(true).build());
+    }
+    final KeyrefModule keyrefModule = new KeyrefModule();
+    keyrefModule.setLogger(new TestLogger(false));
+    keyrefModule.setJob(resourceJob);
+    keyrefModule.setXmlUtils(xmlUtils);
+    final PipelineHashIO input = new PipelineHashIO();
+    input.setAttribute(
+      ANT_INVOKER_PARAM_RESOURCES,
+      resources
+        .stream()
+        .map(resource -> new File(tempDir, resource).getAbsolutePath())
+        .collect(Collectors.joining(File.pathSeparator))
+    );
+
+    keyrefModule.execute(input);
+
+    final Document act = b.parse(new File(tempDir, "topic.dita"));
+    return act.getElementsByTagName("ph").item(0).getTextContent();
+  }
+
+  private void writeFile(final String name, final String content) throws IOException {
+    Files.writeString(tempDir.toPath().resolve(name), content);
+  }
+
+  private Builder createFileInfo(final String name, final String format) {
+    final URI file = new File(tempDir, name).toURI();
+    return new Builder().uri(create(name)).src(file).result(file).format(format);
   }
 }

@@ -319,6 +319,7 @@ See the accompanying LICENSE file for applicable license.
     description="Resolve keyref">
     <pipeline message="Resolve keyref." taskname="keyref">
       <module class="org.dita.dost.module.KeyrefModule" parallel="${parallel}">
+        <param name="resources" value="${args.resources}" if:set="args.resources"/>
       </module>
     </pipeline>
     <pipeline message="Resolve mapref in ditamap" taskname="mapref">
