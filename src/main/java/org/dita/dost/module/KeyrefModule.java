@@ -596,7 +596,8 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
     }
     return Stream
       .of(resources.split(File.pathSeparator))
-      .map(resource -> job.getFileInfo(new File(resource).toURI()))
+      .map(resource -> new File(resource).toURI())
+      .map(job::getFileInfo)
       .filter(resourceMaps::contains);
   }
 
