@@ -143,7 +143,7 @@ public final class DitaWriterFilter extends AbstractXMLFilter {
     AttributesImpl res = null;
     final int attsLen = atts.getLength();
     for (int i = 0; i < attsLen; i++) {
-      final String attName = atts.getLocalName(i);
+      final String attName = atts.getQName(i);
       final String origValue = atts.getValue(i);
       String attValue = null;
       if (origValue.equals(ATTR_VALUE_DITA_USE_CONREF_TARGET)) {
