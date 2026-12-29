@@ -32,6 +32,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
@@ -173,6 +174,15 @@ class DitaWriterFilterTest {
       var src = new AttributesBuilder().add("class", TOPIC_XREF.toString()).add("href", "topic.dita").build();
       var exp = new AttributesBuilder().add("class", TOPIC_XREF.toString()).add("href", "topic.dita").build();
       assertProcessAttributes(src, exp);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "href", "copy-to", "conref", "format" })
+    void processAttributes_namespace(String localName) throws SAXException {
+      var src = new AttributesBuilder()
+        .add("http://www.w3.org/1999/xlink", localName, "xlink:" + localName, "CDATA", "#id")
+        .build();
+      assertProcessAttributes(src, src);
     }
 
     static Stream<Arguments> processAttributes_formatArgs() {

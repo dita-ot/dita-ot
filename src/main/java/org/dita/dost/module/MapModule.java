@@ -118,13 +118,13 @@ public class MapModule extends AbstractPipelineModuleImpl {
         module.execute(input);
       }
       if (!hasUnresolvedKeyrefs()) {
-        logger.warn("No topicref with @keyref and no @href, stop iteration");
+        logger.info("No topicref with @keyref and no @href, stop iteration");
         return null;
       }
       modules.forEach(AbstractPipelineModule::reset);
     }
     if (hasUnresolvedKeyrefs()) {
-      logger.warn("Done with {} iterations, break to prevent infinite loop", maxIterationCount);
+      logger.info("Done with {} iterations, break to prevent infinite loop", maxIterationCount);
     }
     return null;
   }
