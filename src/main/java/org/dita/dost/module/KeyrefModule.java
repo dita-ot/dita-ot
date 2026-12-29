@@ -19,6 +19,7 @@ import static org.dita.dost.util.Job.FileInfo;
 import static org.dita.dost.util.URLUtils.*;
 import static org.dita.dost.util.XMLUtils.isDitaFormat;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.util.*;
@@ -62,6 +63,8 @@ import org.xml.sax.XMLFilter;
  *   <dt>{@code replace-keyref}</dt>
  *   <dd>If {@code true}, remove key reference attributes once resolution has been attempted and store their values
  *   in {@code dita-ot:orig-*} attributes. Default is {@code false}.</dd>
+ *   <dt>{@code resources}</dt>
+ *   <dd>Resource files, separated by the path separator. If maps define the same key, the first one is used.</dd>
  * </dl>
  */
 final class KeyrefModule extends AbstractPipelineModuleImpl {
@@ -155,8 +158,7 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
     logger.debug("Reading root scope, is {}", rootScope);
     if (rootScope == null) {
       rootScope =
-        resourceMapFis
-          .stream()
+        getKeyDefinitionMaps(resourceMapFis, input)
           .map(fi -> {
             try {
               final XdmNode d = readMap(fi);
@@ -577,6 +579,25 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
     } catch (final DITAOTException e) {
       logger.error("Failed to process key references: {}", e.getMessage(), e);
     }
+  }
+
+  /**
+   * Get resource maps whose keys belong to the root scope, in order of precedence. Submaps of a resource map are left
+   * out, because the resource map already includes their keys in the correct scope. Without the {@code resources}
+   * parameter, all resource maps are returned and the order is undefined.
+   */
+  private Stream<FileInfo> getKeyDefinitionMaps(
+    final Collection<FileInfo> resourceMaps,
+    final AbstractPipelineInput input
+  ) {
+    final String resources = input.getAttribute(ANT_INVOKER_PARAM_RESOURCES);
+    if (resources == null) {
+      return resourceMaps.stream();
+    }
+    return Stream
+      .of(resources.split(File.pathSeparator))
+      .map(resource -> job.getFileInfo(new File(resource).toURI()))
+      .filter(resourceMaps::contains);
   }
 
   private XdmNode readMap(final FileInfo input) throws DITAOTException {

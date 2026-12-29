@@ -213,6 +213,7 @@ See the accompanying LICENSE file for applicable license.
     <pipeline message="Resolve keyref." taskname="keyref">
       <module class="org.dita.dost.module.KeyrefModule" parallel="${parallel}">
         <param name="replace-keyref" value="true"/>
+        <param name="resources" value="${args.resources}" if:set="args.resources"/>
         <ditafileset format="ditamap" input="true"/>
         <ditafileset format="ditamap" inputResource="true"/>
       </module>
@@ -238,6 +239,7 @@ See the accompanying LICENSE file for applicable license.
         <param name="ditaval" location="${dita.input.valfile}" if:set="dita.input.valfile"/>
         <param name="transtype" value="${transtype}"/>
         <param name="replace-keyref" value="true"/>
+        <param name="resources" value="${args.resources}" if:set="args.resources"/>
         <param name="preprocess.map-profile.skip" value="${preprocess.map-profile.skip}" if:set="preprocess.map-profile.skip"/>
         <param name="preprocess.branch-filter.skip" value="${preprocess.branch-filter.skip}" if:set="preprocess.branch-filter.skip"/>
         <param name="map.filter-on-parse" value="${map.filter-on-parse}" if:set="map.filter-on-parse"/>
@@ -343,6 +345,7 @@ See the accompanying LICENSE file for applicable license.
     <pipeline message="Resolve keyref." taskname="keyref">
       <module class="org.dita.dost.module.KeyrefModule" parallel="${parallel}">
         <param name="replace-keyref" value="true"/>
+        <param name="resources" value="${args.resources}" if:set="args.resources"/>
         <ditafileset format="dita"/>
       </module>
     </pipeline>
