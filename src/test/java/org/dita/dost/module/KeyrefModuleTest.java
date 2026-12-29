@@ -461,6 +461,50 @@ public class KeyrefModuleTest {
   }
 
   @Test
+  public void execute_resolvesKeysInTopicReferencedOnlyWithCopyTo() throws Exception {
+    writeTempFile(
+      "map.ditamap",
+      """
+      <map class="- map/map ">
+        <keydef class="+ map/topicref mapgroup-d/keydef " keys="product" processing-role="resource-only">
+          <topicmeta class="- map/topicmeta ">
+            <keywords class="- topic/keywords "><keyword class="- topic/keyword ">Widget</keyword></keywords>
+          </topicmeta>
+        </keydef>
+        <topicref class="- map/topicref " href="source.dita" copy-to="copy.dita"/>
+      </map>"""
+    );
+    writeTempFile(
+      "source.dita",
+      """
+      <topic class="- topic/topic " id="source">
+        <title class="- topic/title "><ph class="- topic/ph " keyref="product"/></title>
+      </topic>"""
+    );
+    final Job copyToJob = new Job(tempDir, new StreamStore(tempDir, xmlUtils));
+    copyToJob.setInputDir(tempDir.toURI());
+    copyToJob.setInputMap(create("map.ditamap"));
+    copyToJob.add(tempFileInfo("map.ditamap", "ditamap").isInput(true).build());
+    copyToJob.add(tempFileInfo("source.dita", "dita").hasKeyref(true).build());
+    module.setJob(copyToJob);
+    module.setXmlUtils(xmlUtils);
+
+    module.execute(new PipelineHashIO());
+
+    final Document act = b.parse(new File(tempDir, "source.dita"));
+    assertEquals("Widget", act.getElementsByTagName("ph").item(0).getTextContent());
+  }
+
+  private void writeTempFile(final String name, final String content) throws IOException {
+    Files.writeString(tempDir.toPath().resolve(name), content);
+  }
+
+  private Builder tempFileInfo(final String name, final String format) {
+    final URI file = new File(tempDir, name).toURI();
+    return new Builder().uri(create(name)).src(file).result(file).format(format);
+  }
+
+  @Test
   public void execute_firstResourceMapDefinesKey() throws Exception {
     final List<String> resources = List.of("first.ditamap", "second.ditamap");
 
