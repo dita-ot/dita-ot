@@ -152,7 +152,7 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
     final Collection<FileInfo> resourceMapFis = job.getFileInfo(fi ->
       fi.isInputResource() && Objects.equals(fi.format(), ATTR_FORMAT_VALUE_DITAMAP)
     );
-    logger.warn("Reading root scope, is " + rootScope);
+    logger.debug("Reading root scope, is {}", rootScope);
     if (rootScope == null) {
       rootScope =
         resourceMapFis
@@ -174,7 +174,7 @@ final class KeyrefModule extends AbstractPipelineModuleImpl {
           })
           .reduce(startScope, KeyScope::merge);
     } else {
-      logger.warn("Reusing previous key space");
+      logger.debug("Reusing previous key space");
     }
 
     final Set<String> topicsInMap = doc
