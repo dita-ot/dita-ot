@@ -210,7 +210,7 @@ public final class XMLUtils {
               .negate()
           )
         )
-        .map(XdmNode::getStringValue)
+        .map(node -> node.getNodeKind() == XdmNodeKind.TEXT ? node.getStringValue() : node.toString())
         .collect(Collectors.joining());
       switch (level) {
         case "FATAL" -> {
