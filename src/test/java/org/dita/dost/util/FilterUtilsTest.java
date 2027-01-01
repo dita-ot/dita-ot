@@ -305,6 +305,18 @@ public class FilterUtilsTest {
     }
   }
 
+  // Regression test for #4077: DOTJ031I should be logged only for the group, not the parent attribute
+  @Test
+  public void testNoInfoMessageForParentAttribute() {
+    final FilterUtils f = new FilterUtils(false, filterMap, null, null);
+    final TestUtils.CachingLogger logger = new TestUtils.CachingLogger();
+    f.setLogger(logger);
+
+    assertFalse(f.needExclude(attr(PLATFORM, "os(amiga)"), new QName[0][0]));
+    assertEquals(1, logger.getMessages().size());
+    assertTrue(logger.getMessages().get(0).message().contains("os=amiga"));
+  }
+
   @Test
   public void testNeedExcludeGroup() {
     final Map<FilterKey, Action> fm = new HashMap<>();
