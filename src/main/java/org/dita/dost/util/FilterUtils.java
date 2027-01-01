@@ -409,9 +409,9 @@ public final class FilterUtils {
    */
   @VisibleForTesting
   boolean extCheckExclude(final QName[] propList, final List<String> attValue) {
+    checkRuleMapping(propList[propList.length - 1], attValue);
     for (int propListIndex = propList.length - 1; propListIndex >= 0; propListIndex--) {
       final QName attName = propList[propListIndex];
-      checkRuleMapping(attName, attValue);
       boolean hasNonExcludeAction = false;
       boolean hasExcludeAction = false;
       for (final String attSubValue : attValue) {
