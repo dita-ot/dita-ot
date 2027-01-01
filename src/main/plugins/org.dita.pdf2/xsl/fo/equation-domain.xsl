@@ -138,7 +138,7 @@ See the accompanying LICENSE file for applicable license.
   </xsl:attribute-set>
 
   <xsl:attribute-set name="font.math">
-    <xsl:attribute name="font-family">Georgia</xsl:attribute>
+    <xsl:attribute name="font-family">Serif</xsl:attribute>
     <xsl:attribute name="font-weight">400</xsl:attribute>
     <xsl:attribute name="font-style">italic</xsl:attribute>
   </xsl:attribute-set>
