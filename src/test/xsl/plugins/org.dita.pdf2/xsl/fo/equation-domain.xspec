@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:description xmlns:x="http://www.jenitennison.com/xslt/xspec"
+  stylesheet="equation-domain.xsl">
+
+  <x:variable name="map">
+    <map class="- map/map ">
+      <topic class="- topic/topic " id="chapter1">
+        <equation-block class="+ topic/div equation-d/equation-block " id="first">
+          <equation-number class="+ topic/ph equation-d/equation-number "/>
+        </equation-block>
+        <topic class="- topic/topic " id="nested">
+          <equation-block class="+ topic/div equation-d/equation-block " id="second">
+            <equation-number class="+ topic/ph equation-d/equation-number "/>
+          </equation-block>
+          <equation-block class="+ topic/div equation-d/equation-block " id="fixed">
+            <equation-number class="+ topic/ph equation-d/equation-number ">7</equation-number>
+          </equation-block>
+        </topic>
+      </topic>
+      <topic class="- topic/topic " id="chapter2">
+        <equation-block class="+ topic/div equation-d/equation-block " id="third">
+          <equation-number class="+ topic/ph equation-d/equation-number "/>
+        </equation-block>
+      </topic>
+    </map>
+  </x:variable>
+
+  <x:scenario label="link to first equation">
+    <x:context select="$map//*[@id = 'first']" mode="retrieveReferenceTitle"/>
+    <x:expect label="use printed equation number" select="'Equation 1'" test="string-join($x:result)"/>
+  </x:scenario>
+
+  <x:scenario label="link to equation in nested topic">
+    <x:context select="$map//*[@id = 'second']" mode="retrieveReferenceTitle"/>
+    <x:expect label="use printed equation number" select="'Equation 2'" test="string-join($x:result)"/>
+  </x:scenario>
+
+  <x:scenario label="link to equation with fixed number">
+    <x:context select="$map//*[@id = 'fixed']" mode="retrieveReferenceTitle"/>
+    <x:expect label="use printed equation number" select="'Equation 7'" test="string-join($x:result)"/>
+  </x:scenario>
+
+  <x:scenario label="link to equation in another chapter skips fixed number">
+    <x:context select="$map//*[@id = 'third']" mode="retrieveReferenceTitle"/>
+    <x:expect label="use printed equation number" select="'Equation 3'" test="string-join($x:result)"/>
+  </x:scenario>
+
+</x:description>

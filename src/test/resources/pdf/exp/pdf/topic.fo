@@ -564,7 +564,8 @@
                   font-family="Courier New, Courier, Arial Unicode MS, Tahoma, Batang, SimSun">codeblock</fo:block>
                 <fo:inline line-height-shift-adjustment="disregard-shifts"
                   font-family="Courier New, Courier, Arial Unicode MS, Tahoma, Batang, SimSun">codeph</fo:inline>
-                <fo:inline border-end-width="0pt" border-start-width="0pt">equation-inline</fo:inline>
+                <fo:inline font-style="italic" font-weight="400" line-height-shift-adjustment="disregard-shifts"
+                  font-family="Times New Roman, Times, Arial Unicode MS, Tahoma, Batang, SimSun">equation-inline</fo:inline>
                 <fo:inline line-height-shift-adjustment="disregard-shifts"
                   font-family="Courier New, Courier, Arial Unicode MS, Tahoma, Batang, SimSun">filepath</fo:inline>
                 <fo:footnote>
@@ -597,6 +598,11 @@
                   start-indent="30pt + from-parent(start-indent)">lq</fo:block>
                 <fo:inline line-height-shift-adjustment="disregard-shifts"
                   font-family="Courier New, Courier, Arial Unicode MS, Tahoma, Batang, SimSun">markupname</fo:inline>
+                <fo:inline>
+                  <fo:instream-foreign-object alignment-baseline="mathematical">
+                    <m:math xmlns:m="http://www.w3.org/1998/Math/MathML"><m:mn>1</m:mn></m:math>
+                  </fo:instream-foreign-object>
+                </fo:inline>
                 <fo:inline line-height="100%"><fo:inline font-weight="bold" line-height="100%">menucascade</fo:inline>
                   &gt; <fo:inline font-weight="bold" line-height="100%">uicontrol</fo:inline></fo:inline>
                 <fo:block font-size="10pt" line-height="106%" linefeed-treatment="preserve" space-after="0.6em"
