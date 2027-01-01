@@ -75,7 +75,8 @@ See the accompanying LICENSE file for applicable license.
              match="*[contains(@class, ' topic/fig ')][*[contains(@class, ' topic/title ')]] |
                     *[contains(@class, ' topic/table ')][*[contains(@class, ' topic/title ')]] |
                     *[contains(@class, ' topic/simpletable ')][*[contains(@class, ' topic/title ')]] |
-                    *[contains(@class,' topic/fn ') and empty(@callout)]"
+                    *[contains(@class,' topic/fn ') and empty(@callout)] |
+                    *[contains(@class, ' equation-d/equation-number ')][empty(* | text())]"
               use="tokenize(@class, ' ')"/>
 
     <xsl:variable name="id.toc" select="'ID_TOC_00-0F-EA-40-0D-4D'"/>

@@ -11,36 +11,8 @@ See the accompanying LICENSE file for applicable license.
   xmlns:fo="http://www.w3.org/1999/XSL/Format"
   xmlns:ditaarch="http://dita.oasis-open.org/architecture/2005/"
   xmlns:dita-ot="http://dita-ot.sourceforge.net/ns/201007/dita-ot"
-  xmlns:opentopic="http://www.idiominc.com/opentopic"
-  exclude-result-prefixes="xs ditaarch opentopic"
+  exclude-result-prefixes="xs ditaarch"
   version="3.0">
-
-  <xsl:param name="EQN-NUM-BYCHAPTER" select="'yes'"/>
-
-  <xsl:function name="dita-ot:chapter-id" as="xs:string">
-    <xsl:param name="node" as="element()"/>
-
-    <xsl:variable name="id" select="$node/ancestor::*[contains(@class, ' topic/topic ')][1]/@id"/>
-    <xsl:variable name="topicref" select="key('map-id', $id, $node)"/>
-    <xsl:variable name="chapter" as="element()?"
-      select="$topicref/ancestor-or-self::*[contains(@class, ' map/topicref ')]
-                                           [not(contains(@class, ' bookmap/part ')) and
-                                            not(contains(@class, ' bookmap/appendices ')) and
-                                            not(contains(@class, ' bookmap/backmatter '))]
-                                           [parent::opentopic:map or
-                                            parent::*[contains(@class, ' bookmap/part ')] or
-                                            parent::*[contains(@class, ' bookmap/appendices ')]]
-                                           [1]"/>
-    <xsl:sequence select="generate-id($chapter)"/>
-  </xsl:function>
-
-  <!-- Key based on chapter -->
-  <xsl:key name="equations-by-chapter"
-    match="*[contains(@class, ' equation-d/equation-number ')][not(ancestor::draft-comment) and not(* or text())]"
-    use="dita-ot:chapter-id(.)"/>
-  <xsl:key name="equations-by-document"
-    match="*[contains(@class, ' equation-d/equation-number ')][not(ancestor::draft-comment) and not(* or text())]"
-    use="'include'"/>
 
   <xsl:template match="*[contains(@class,' equation-d/equation-block ')]" name="topic.equation-d.equation-block">
     <fo:block xsl:use-attribute-sets="eqn-block">
@@ -73,43 +45,26 @@ See the accompanying LICENSE file for applicable license.
     </fo:inline>
   </xsl:template>
 
-  <!-- Numbering equation by chapter with reset in each chaper  [chapterprefix-Eq#] -->
   <xsl:template match="*[contains(@class,' equation-d/equation-number ')]" mode="eqn.title-number">
-    <xsl:variable name="chapter-prefix">
-      <!--<xsl:call-template name="getChapterPrefix"/>-->
-    </xsl:variable>
-    <xsl:variable name="eqn-count-actual" as="xs:integer">
-      <xsl:choose>
-        <xsl:when test="$EQN-NUM-BYCHAPTER = 'yes'">
-          <xsl:variable name="chapter-id" select="dita-ot:chapter-id(.)"/>
-          <xsl:value-of select="count(key('equations-by-chapter', $chapter-id)[. &lt;&lt; current()]) + 1"/>
-        </xsl:when>
-        <xsl:otherwise>
-          <xsl:value-of select="count(key('equations-by-document', 'include')[. &lt;&lt; current()]) + 1"/>
-        </xsl:otherwise>
-      </xsl:choose>
-    </xsl:variable>
-
     <xsl:choose>
       <xsl:when test="* or text()">
         <xsl:apply-templates/>
       </xsl:when>
-      <xsl:when test="$EQN-NUM-BYCHAPTER = 'yes'">
-        <xsl:value-of select="$chapter-prefix || $eqn-count-actual"/>
-      </xsl:when>
       <xsl:otherwise>
-        <xsl:value-of select="$eqn-count-actual"/>
+        <xsl:value-of select="count(key('enumerableByClass', 'equation-d/equation-number')[. &lt;&lt; current()][dita-ot:notExcludedByDraftElement(.)]) + 1"/>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
 
-  <!--<xsl:template match="*[contains(@class, ' equation-d/equation-figure ')][descendant::*[contains(@class, ' equation-d/equation-number ')]] |
-             *[contains(@class, ' equation-d/equation-block ')][*[contains(@class, ' equation-d/equation-number ')]]"
-          mode="retrieveReferenceTitle">
-    <xsl:value-of select="$equationlink.lead"/>
+  <!-- Preprocessing numbers equations per topic, but PDF numbers them per document -->
+  <xsl:template match="*[contains(@class, ' equation-d/equation-block ')][*[contains(@class, ' equation-d/equation-number ')]]"
+    mode="retrieveReferenceTitle">
+    <xsl:call-template name="getVariable">
+      <xsl:with-param name="id" select="'Equation'"/>
+    </xsl:call-template>
     <xsl:text> </xsl:text>
-    <xsl:apply-templates select="current()//*[contains(@class, ' equation-d/equation-number ')][1]" mode="eqn.title-number"/>
-  </xsl:template>-->
+    <xsl:apply-templates select="*[contains(@class, ' equation-d/equation-number ')][1]" mode="eqn.title-number"/>
+  </xsl:template>
 
   <!-- attr sets -> Move to attr file -->
 

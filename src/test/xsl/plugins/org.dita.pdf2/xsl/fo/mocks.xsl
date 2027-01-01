@@ -11,7 +11,8 @@
       *[contains(@class, ' topic/fig ')][*[contains(@class, ' topic/title ')]] |
       *[contains(@class, ' topic/table ')][*[contains(@class, ' topic/title ')]] |
       *[contains(@class, ' topic/simpletable ')][*[contains(@class, ' topic/title ')]] |
-      *[contains(@class, ' topic/fn ') and empty(@callout)]" use="tokenize(@class, ' ')"/>
+      *[contains(@class, ' topic/fn ') and empty(@callout)] |
+      *[contains(@class, ' equation-d/equation-number ')][empty(* | text())]" use="tokenize(@class, ' ')"/>
 
   <xsl:template match="*[contains(@class, ' topic/title ')]" mode="customTitleAnchor"/>
 
@@ -22,7 +23,7 @@
 
   <xsl:template name="getVariable">
     <xsl:param name="id"/>
-    <xsl:param name="params"/>
+    <xsl:param name="params" as="node()*"/>
     <xsl:value-of select="$id"/>
     <xsl:for-each select="$params/*">
       <xsl:text> </xsl:text>
