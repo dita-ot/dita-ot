@@ -543,7 +543,7 @@ public final class GenListModuleReader extends AbstractXMLFilter {
       final URI href = toURI(atts.getValue(ATTRIBUTE_NAME_HREF));
       if (href != null) {
         final Set<URI> children = schemeRelationGraph.getOrDefault(currentFile, new LinkedHashSet<>());
-        final URI child = currentFile.resolve(href);
+        final URI child = stripFragment(currentFile.resolve(href));
         children.add(child);
         schemeRelationGraph.put(currentFile, children);
       }

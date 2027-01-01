@@ -30,6 +30,7 @@ import java.util.stream.Stream;
 import javax.xml.namespace.QName;
 import org.dita.dost.exception.DITAOTException;
 import org.dita.dost.exception.DITAOTXMLErrorHandler;
+import org.dita.dost.log.MessageUtils;
 import org.dita.dost.module.reader.TempFileNameScheme;
 import org.dita.dost.pipeline.AbstractPipelineInput;
 import org.dita.dost.pipeline.AbstractPipelineOutput;
@@ -360,14 +361,21 @@ public final class DebugAndFilterModule extends SourceReaderModule {
         final File tmprel = new File(FileUtils.resolve(job.tempDir, parent) + SUBJECT_SCHEME_EXTENSION);
         final Document parentRoot;
         if (!tmprel.exists()) {
-          final URI src = job.getFileInfo(parent).src();
-          parentRoot = job.getStore().getDocument(src);
+          final FileInfo parentInfo = job.getFileInfo(parent);
+          if (parentInfo == null) {
+            throw new DITAOTException(MessageUtils.getMessage("DOTX008E", parent.toString()).toString());
+          }
+          parentRoot = job.getStore().getDocument(parentInfo.src());
         } else {
           parentRoot = job.getStore().getDocument(tmprel.toURI());
         }
         if (children != null) {
           for (final URI childpath : children) {
-            final Document childRoot = job.getStore().getImmutableDocument(job.getFileInfo(childpath).src());
+            final FileInfo childInfo = job.getFileInfo(childpath);
+            if (childInfo == null) {
+              throw new DITAOTException(MessageUtils.getMessage("DOTX008E", childpath.toString()).toString());
+            }
+            final Document childRoot = job.getStore().getImmutableDocument(childInfo.src());
             mergeScheme(parentRoot, childRoot);
             generateScheme(new File(job.tempDir, childpath.getPath() + SUBJECT_SCHEME_EXTENSION), childRoot);
           }
@@ -376,7 +384,7 @@ public final class DebugAndFilterModule extends SourceReaderModule {
         //Output parent scheme
         generateScheme(new File(job.tempDir, parent.getPath() + SUBJECT_SCHEME_EXTENSION), parentRoot);
       }
-    } catch (final RuntimeException e) {
+    } catch (final RuntimeException | DITAOTException e) {
       throw e;
     } catch (final Exception e) {
       logger.error(e.getMessage(), e);

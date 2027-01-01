@@ -9,6 +9,8 @@
 package org.dita.dost;
 
 import static org.dita.dost.AbstractIntegrationTest.Transtype.PREPROCESS;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Paths;
 import org.junit.jupiter.api.Test;
@@ -56,5 +58,22 @@ public class ITPreprocess1 extends AbstractIntegrationTest implements ITPreproce
       .transtype(PREPROCESS)
       .input(Paths.get("main/scheme.ditamap"))
       .test();
+  }
+
+  @Test
+  public void subjectSchemaSchemerefFragment() throws Throwable {
+    builder().name("subjectschema_schemeref_fragment").transtype(PREPROCESS).input(Paths.get("scheme.ditamap")).test();
+  }
+
+  @Test
+  public void subjectSchemaSchemerefMissing() {
+    final AbstractIntegrationTest test = builder()
+      .name("subjectschema_schemeref_missing")
+      .transtype(PREPROCESS)
+      .input(Paths.get("scheme.ditamap"));
+
+    final Throwable act = assertThrows(Throwable.class, test::test);
+    assertTrue(act.getMessage().contains("[DOTX008E]"), act.getMessage());
+    assertTrue(act.getMessage().contains("missing.ditamap"), act.getMessage());
   }
 }
