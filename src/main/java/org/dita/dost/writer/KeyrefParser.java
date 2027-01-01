@@ -873,6 +873,8 @@ public final class KeyrefParser extends AbstractXMLFilter {
               }
             }
           }
+        } else if (definitionMaps.peek().isPeerKey(keyName)) {
+          logger.info(MessageUtils.getMessage("DOTJ091I", keyrefValue).setLocation(atts).toString());
         } else {
           // key does not exist
           final MessageBean m = definitionMaps.peek().name() == null
