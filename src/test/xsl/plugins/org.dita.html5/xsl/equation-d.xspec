@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:description xmlns:x="http://www.jenitennison.com/xslt/xspec"
+  stylesheet="equation-d.xsl">
+
+  <x:scenario label="equation figure with title and desc">
+    <x:context>
+      <equation-figure class="+ topic/fig equation-d/equation-figure "><title class="- topic/title ">Title</title><desc class="- topic/desc ">Desc</desc></equation-figure>
+    </x:context>
+    <x:expect label="generate figure with caption">
+      <figure class="fig equation-figure fignone"><figcaption><span class="fig--title-label">Figure 1. </span>Title. <span class="desc figdesc">Desc</span></figcaption></figure>
+    </x:expect>
+  </x:scenario>
+
+  <x:scenario label="equation figure with desc only">
+    <x:context>
+      <equation-figure class="+ topic/fig equation-d/equation-figure "><desc class="- topic/desc ">Desc</desc></equation-figure>
+    </x:context>
+    <x:expect label="generate figure with desc as caption">
+      <figure class="fig equation-figure fignone"><figcaption class="desc figdesc">Desc</figcaption></figure>
+    </x:expect>
+  </x:scenario>
+
+</x:description>

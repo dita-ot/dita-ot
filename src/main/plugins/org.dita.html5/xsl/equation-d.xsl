@@ -66,14 +66,6 @@ See the accompanying LICENSE file for applicable license.
     <xsl:value-of select="normalize-space(.)"/>
   </xsl:template>
 
-  <xsl:template match="*[contains(@class,' equation-d/equation-figure ')]" name="topic.equation-d.equation-figure">
-    <div>
-      <xsl:call-template name="commonattributes"/>
-      <xsl:call-template name="setid"/>
-      <xsl:apply-templates/>
-    </div>
-  </xsl:template>
-
   <!-- Determine the number of the equation being linked to -->
   <xsl:template match="." mode="topicpull:eqnnumber">
     <xsl:call-template name="compute-number">
