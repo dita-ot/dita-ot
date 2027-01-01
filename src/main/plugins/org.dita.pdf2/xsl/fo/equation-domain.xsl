@@ -45,10 +45,7 @@ See the accompanying LICENSE file for applicable license.
   <xsl:template match="*[contains(@class,' equation-d/equation-block ')]" name="topic.equation-d.equation-block">
     <fo:block xsl:use-attribute-sets="eqn-block">
       <xsl:call-template name="commonattributes"/>
-      <fo:inline text-align-last="start">
-        <xsl:apply-templates select="*[not(contains(@class, ' equation-d/equation-number '))] | text()"/>
-      </fo:inline>
-      <fo:inline/>
+      <xsl:apply-templates select="(* | text()) except *[contains(@class, ' equation-d/equation-number ')]"/>
       <xsl:apply-templates select="*[contains(@class, ' equation-d/equation-number ')]"/>
     </fo:block>
   </xsl:template>
