@@ -7,6 +7,7 @@
  */
 package org.dita.dost.module;
 
+import static org.dita.dost.util.Constants.DITA_OT_NS;
 import static org.dita.dost.util.Constants.FILE_EXTENSION_TEMP;
 import static org.dita.dost.util.FileUtils.replaceExtension;
 import static org.dita.dost.util.LangUtils.pair;
@@ -18,6 +19,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.Map.Entry;
+import java.util.stream.Stream;
 import javax.xml.transform.Source;
 import javax.xml.transform.URIResolver;
 import javax.xml.transform.stream.StreamSource;
@@ -42,10 +44,14 @@ import org.xmlresolver.Resolver;
  *   <li>If source and destination directories are same, transformation results are saved to a temporary file
  *   and the original source file is replaced after a successful transformation.</li>
  *   <li>If no {@code extension} attribute is set, the target file extension is the same as the source file extension.</li>
+ *   <li>The stylesheet parameter {@code path-to-output-root} in the {@link org.dita.dost.util.Constants#DITA_OT_NS}
+ *   namespace is always set to the relative path from the output file to the output directory, e.g. {@code ../}.</li>
  * </ul>
  *
  */
 public final class XsltModule extends AbstractPipelineModuleImpl {
+
+  private static final QName PARAM_PATH_TO_OUTPUT_ROOT = new QName(DITA_OT_NS, "path-to-output-root");
 
   private XsltExecutable templates;
   private final Map<String, String> params = new HashMap<>();
@@ -180,6 +186,23 @@ public final class XsltModule extends AbstractPipelineModuleImpl {
     return out;
   }
 
+  /** Uses the destination directory if the file is not in the job output directory. Empty if it is in neither. */
+  private String getPathToOutputRoot(final File out) {
+    final Path outDir = toNormalizedPath(out).getParent();
+    return Stream
+      .of(Optional.ofNullable(job.getOutputDir()), Optional.ofNullable(destDir))
+      .flatMap(Optional::stream)
+      .map(XsltModule::toNormalizedPath)
+      .filter(outDir::startsWith)
+      .findFirst()
+      .map(root -> "../".repeat(outDir.getNameCount() - root.getNameCount()))
+      .orElse("");
+  }
+
+  private static Path toNormalizedPath(final File file) {
+    return file.toPath().toAbsolutePath().normalize();
+  }
+
   private XsltTransformer getTransformer() throws DITAOTException {
     try {
       XsltTransformer transformer = templates.load();
@@ -219,6 +242,9 @@ public final class XsltModule extends AbstractPipelineModuleImpl {
       logger.debug("Set parameter {} to '{}'", filedirparameter, v);
       t.setParameter(new QName(filedirparameter), new XdmAtomicValue(v));
     }
+    final String pathToOutputRoot = getPathToOutputRoot(out);
+    logger.debug("Set parameter {} to '{}'", PARAM_PATH_TO_OUTPUT_ROOT, pathToOutputRoot);
+    t.setParameter(PARAM_PATH_TO_OUTPUT_ROOT, new XdmAtomicValue(pathToOutputRoot));
 
     if (properties.isEmpty()) {
       try {
