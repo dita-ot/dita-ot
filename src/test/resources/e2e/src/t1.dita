@@ -4,5 +4,12 @@
   <title>test 1</title>
   <body>
     <p>content</p>
+    <p>Inline equation <equation-inline><mathml><m:math xmlns:m="http://www.w3.org/1998/Math/MathML"><m:mi>x</m:mi><m:mo>=</m:mo><m:mn>1</m:mn></m:math></mathml></equation-inline></p>
+    <equation-figure id="figure">
+      <title>Equations</title>
+      <equation-block id="first"><mathml><m:math xmlns:m="http://www.w3.org/1998/Math/MathML"><m:mi>y</m:mi><m:mo>=</m:mo><m:mn>2</m:mn></m:math></mathml><equation-number/></equation-block>
+      <equation-block id="second"><mathml><m:math xmlns:m="http://www.w3.org/1998/Math/MathML"><m:mi>z</m:mi><m:mo>=</m:mo><m:mn>3</m:mn></m:math></mathml><equation-number/></equation-block>
+    </equation-figure>
+    <p>References <xref href="#test1/figure"/>, <xref href="#test1/first"/>, and <xref href="#test1/second"/></p>
   </body>
 </topic>
