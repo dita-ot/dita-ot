@@ -392,6 +392,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
                   </xsl:apply-templates>
                 </xsl:when>
                 <xsl:when test="*[contains(@class, ' topic/linktext ')]">
+                  <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>
                   <xsl:apply-templates/>
                 </xsl:when>
                 <xsl:otherwise>
@@ -508,7 +509,9 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
         </xsl:if>
         <xsl:copy>
           <xsl:apply-templates select="@*"/>
-          <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>
+          <xsl:if test="dita-ot:textNodesHaveContent(.) or *[not(contains(@class,' topic/desc '))]">
+            <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>
+          </xsl:if>
           <xsl:apply-templates select="*|comment()|processing-instruction()|text()"/>
         </xsl:copy>
       </xsl:when>
@@ -517,7 +520,7 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
         grabbed from href target. -->
       <!-- replace normalize-space() with test for actual valid content. If there is link text
            and a <desc> for hover help, do not try to retrieve anything. -->
-      <xsl:when test="(text()|*[not(contains(@class,' topic/desc '))]) and *[contains(@class,' topic/desc ')]">
+      <xsl:when test="(dita-ot:textNodesHaveContent(.) or *[not(contains(@class,' topic/desc '))]) and *[contains(@class,' topic/desc ')]">
         <xsl:copy>
           <xsl:apply-templates select="@*"/>
           <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>
@@ -631,9 +634,12 @@ mode="topicpull:figure-linktext" and mode="topicpull:table-linktext"
             <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>
             <xsl:apply-templates select="*|comment()|processing-instruction()"/>
           </xsl:when>
-          <xsl:when test="normalize-space(.) != '' or *[not(contains(@class, ' topic/desc '))]">
+          <xsl:when test="dita-ot:textNodesHaveContent(.) or *[not(contains(@class, ' topic/desc '))]">
             <xsl:apply-templates select="." mode="topicpull:add-usertext-PI"/>
             <xsl:apply-templates select="text()|*[not(contains(@class, ' topic/desc '))]|comment()|processing-instruction()"/>
+          </xsl:when>
+          <xsl:when test="*[contains(@class, ' topic/desc ')]">
+            <xsl:apply-templates select="*[contains(@class, ' topic/desc ')]"/>
           </xsl:when>
           <xsl:when test="$scope = ('external') and $format = ('dita', 'ditamap')">
             <!-- Defer to the final output process - and leave it 
