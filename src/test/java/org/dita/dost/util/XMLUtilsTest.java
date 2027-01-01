@@ -300,7 +300,7 @@ public class XMLUtilsTest {
 
     final List<Message> act = logger.getMessages();
     assertEquals(1, act.size());
-    assertEquals(new Message(Message.Level.INFO, "message ", null), act.get(0));
+    assertEquals(new Message(Message.Level.INFO, "message <debug/>", null), act.get(0));
   }
 
   @Test
@@ -322,7 +322,7 @@ public class XMLUtilsTest {
 
     final List<Message> act = logger.getMessages();
     assertEquals(1, act.size());
-    assertEquals(new Message(Message.Level.WARN, "message ", null), act.get(0));
+    assertEquals(new Message(Message.Level.WARN, "message <debug/>", null), act.get(0));
   }
 
   @Test
@@ -339,7 +339,7 @@ public class XMLUtilsTest {
 
     final List<Message> act = logger.getMessages();
     assertEquals(1, act.size());
-    assertEquals(new Message(Message.Level.INFO, "message ", null), act.get(0));
+    assertEquals(new Message(Message.Level.INFO, "message <debug/>", null), act.get(0));
   }
 
   @Test
@@ -363,7 +363,7 @@ public class XMLUtilsTest {
     } catch (SaxonApiUncheckedException e) {
       final TerminationException cause = (TerminationException) e.getCause();
       assertEquals("DOTX037W", cause.getErrorCodeQName().getLocalPart());
-      assertEquals("message ", cause.getMessage());
+      assertEquals("message <debug/>", cause.getMessage());
     }
   }
 
@@ -381,7 +381,7 @@ public class XMLUtilsTest {
 
     final List<Message> act = logger.getMessages();
     assertEquals(1, act.size());
-    assertEquals(new Message(Message.Level.ERROR, "message ", null), act.get(0));
+    assertEquals(new Message(Message.Level.ERROR, "message <debug/>", null), act.get(0));
   }
 
   @Test
@@ -398,7 +398,7 @@ public class XMLUtilsTest {
       listener.message(msg, null, false, null);
       fail();
     } catch (UncheckedXPathException e) {
-      assertEquals("message ", e.getMessage());
+      assertEquals("message <debug/>", e.getMessage());
     } catch (Throwable e) {
       fail();
     }
@@ -421,7 +421,27 @@ public class XMLUtilsTest {
 
     final List<Message> act = logger.getMessages();
     assertEquals(1, act.size());
-    assertEquals("abc text suffix", act.get(0).message());
+    assertEquals("""
+                abc <def>
+                   <hij>text</hij> suffix</def>""", act.get(0).message());
+  }
+
+  // Regression test for #4376: text in XSLT log messages should not be XML-escaped
+  @Test
+  public void toMessageListener_withUnescapedText() throws SaxonApiException {
+    final CachingLogger logger = new CachingLogger();
+    final MessageListener2 listener = XMLUtils.toMessageListener(logger, Mode.LAX);
+
+    final XdmNode msg = Saplings
+      .doc()
+      .withChild(Saplings.text("<xref> & more"))
+      .toXdmNode(new XMLUtils().getProcessor());
+
+    listener.message(msg, null, false, null);
+
+    final List<Message> act = logger.getMessages();
+    assertEquals(1, act.size());
+    assertEquals(new Message(Message.Level.INFO, "<xref> & more", null), act.get(0));
   }
 
   @Test
