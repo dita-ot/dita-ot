@@ -47,4 +47,14 @@ public class ITPreprocess1 extends AbstractIntegrationTest implements ITPreproce
       .errorCount(0)
       .test();
   }
+
+  // Regression test for #3808: <schemeref> should resolve when files are above the input directory
+  @Test
+  public void subjectSchemaSchemerefUplevel() throws Throwable {
+    builder()
+      .name("subjectschema_schemeref_uplevel")
+      .transtype(PREPROCESS)
+      .input(Paths.get("main/scheme.ditamap"))
+      .test();
+  }
 }

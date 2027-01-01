@@ -367,9 +367,7 @@ public final class DebugAndFilterModule extends SourceReaderModule {
         }
         if (children != null) {
           for (final URI childpath : children) {
-            final Document childRoot = job
-              .getStore()
-              .getImmutableDocument(job.getInputFile().resolve(childpath.getPath()));
+            final Document childRoot = job.getStore().getImmutableDocument(job.getFileInfo(childpath).src());
             mergeScheme(parentRoot, childRoot);
             generateScheme(new File(job.tempDir, childpath.getPath() + SUBJECT_SCHEME_EXTENSION), childRoot);
           }
