@@ -63,9 +63,9 @@ See the accompanying LICENSE file for applicable license.
   
   <!-- the path back to the project. Used for c.gif, delta.gif, css to allow user's to have
        these files in 1 location. -->
-      <xsl:param name="PATH2PROJ">
-          <xsl:apply-templates select="/processing-instruction('path2project-uri')[1]" mode="get-path2project"/>
-      </xsl:param>
+      <xsl:param name="PATH2PROJ" select="$dita-ot:path-to-output-root"/>
+      <!-- Relative path from the output file to the output directory, e.g. "../", or empty. Set by XsltModule. -->
+      <xsl:param name="dita-ot:path-to-output-root" select="''"/>
     
   <!-- the file name (file name and extension only - no path) of the document being transformed.
        Needed to help with debugging.
