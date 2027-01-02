@@ -12,15 +12,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.StringReader;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collections;
+import javax.xml.transform.stream.StreamSource;
 import net.sf.saxon.s9api.SaxonApiException;
 import net.sf.saxon.s9api.Serializer;
 import net.sf.saxon.s9api.XdmNode;
+import net.sf.saxon.s9api.XsltTransformer;
 import org.dita.dost.exception.DITAOTException;
 import org.dita.dost.util.XMLUtils;
 import org.junit.jupiter.api.BeforeEach;
@@ -142,5 +145,36 @@ public class StreamStoreTest {
     Files.writeString(target, "<root/>");
     final URI uri = new URI(target.toUri() + "#abc");
     store.transform(uri, Collections.emptyList());
+  }
+
+  @Test
+  public void transform_WhenXsltFails_ShouldCloseOutputFile() throws Exception {
+    final Path src = tmpDir.toPath().resolve("src.xml");
+    Files.writeString(src, "<root/>");
+    final String xsl =
+      """
+      <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+        <xsl:template match="/">
+          <out><x/><xsl:sequence select="error()"/></out>
+        </xsl:template>
+      </xsl:stylesheet>
+      """;
+    final XsltTransformer transformer = xmlUtils
+      .getXsltCompiler()
+      .compile(new StreamSource(new StringReader(xsl)))
+      .load();
+
+    assertThrows(DITAOTException.class, () -> store.transform(src.toUri(), transformer));
+
+    final File tmp = new File(tmpDir, "src.xml.temp").getCanonicalFile();
+    final File[] openFiles = new File("/proc/self/fd").listFiles();
+    if (openFiles != null) {
+      // Linux: no open file descriptor should point to the temporary file
+      for (final File fd : openFiles) {
+        assertNotEquals(tmp, fd.getCanonicalFile());
+      }
+    }
+    // Windows: deleting an open file fails
+    Files.deleteIfExists(tmp.toPath());
   }
 }

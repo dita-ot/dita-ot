@@ -240,11 +240,12 @@ public class StreamStore extends AbstractStore implements Store {
     if (!exists(src)) {
       return;
     }
-    Destination result = null;
-    try {
+    // Own the output stream so the file is closed even if the transformation fails
+    try (final OutputStream out = Files.newOutputStream(getOutputFile(dst).toPath())) {
       final Source source = getSource(src);
       transformer.setSource(source);
-      result = getDestination(dst);
+      final Serializer result = xmlUtils.getProcessor().newSerializer(out);
+      result.setDestinationBaseURI(dst);
       transformer.setDestination(result);
       transformer.transform();
     } catch (final UncheckedXPathException e) {
@@ -253,17 +254,15 @@ public class StreamStore extends AbstractStore implements Store {
       throw e;
     } catch (final Exception e) {
       throw new DITAOTException("Failed to transform document: " + e.getMessage(), e);
-    } finally {
-      try {
-        result.close();
-      } catch (SaxonApiException e) {
-        throw new DITAOTException("Failed to transform document", e);
-      }
     }
   }
 
   @VisibleForTesting
   Serializer getSerializer(final URI dst) throws IOException {
+    return xmlUtils.getProcessor().newSerializer(getOutputFile(dst));
+  }
+
+  private File getOutputFile(final URI dst) throws IOException {
     final File outputFile = new File(dst);
     final File dir = outputFile.getParentFile();
     if (!dir.exists()) {
@@ -273,7 +272,7 @@ public class StreamStore extends AbstractStore implements Store {
         // Ignore
       }
     }
-    return xmlUtils.getProcessor().newSerializer(outputFile);
+    return outputFile;
   }
 
   @Override
