@@ -122,3 +122,6 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+# Personal agent instructions
+CLAUDE.local.md
