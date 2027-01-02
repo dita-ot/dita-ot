@@ -13,6 +13,7 @@ import static net.sf.saxon.s9api.streams.Steps.*;
 import static net.sf.saxon.type.BuiltInAtomicType.STRING;
 import static org.dita.dost.module.filter.MapBranchFilterModule.BRANCH_COPY_TO;
 import static org.dita.dost.util.Constants.*;
+import static org.dita.dost.util.KeyScope.PEER_KEY;
 import static org.dita.dost.util.KeyScope.ROOT_ID;
 import static org.dita.dost.util.URLUtils.toURI;
 import static org.dita.dost.util.XMLUtils.getCascadeValue;
@@ -149,6 +150,12 @@ public final class KeyrefReader implements AbstractReader {
     if (keyscope == null || keyscope.trim().isEmpty()) {
       return Collections.singletonList(new KeyScope(ROOT_ID, null, keyDefs, childScopes));
     } else {
+      if (
+        ATTR_SCOPE_VALUE_PEER.equals(getCascadeValue(root, ATTRIBUTE_NAME_SCOPE)) &&
+        ATTR_FORMAT_VALUE_DITAMAP.equals(getCascadeValue(root, ATTRIBUTE_NAME_FORMAT))
+      ) {
+        keyDefs.put(PEER_KEY, new KeyDef(PEER_KEY, null, ATTR_SCOPE_VALUE_PEER, null, currentFile, root, 1));
+      }
       final List<KeyScope> res = new ArrayList<>();
       for (final String scope : keyscope.split("\\s+")) {
         res.add(new KeyScope(generateId(root, scope), scope, keyDefs, childScopes));

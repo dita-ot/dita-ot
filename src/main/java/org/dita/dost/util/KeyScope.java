@@ -18,6 +18,11 @@ import java.util.*;
  */
 public record KeyScope(String id, String name, Map<String, KeyDef> keyDefinition, List<KeyScope> childScopes) {
   public static final String ROOT_ID = "#root";
+  /**
+   * Reserved key stored in a key scope declared on a peer map reference. It is shared with parent and child scopes
+   * like any other key. The slash keeps it from matching a real key reference.
+   */
+  public static final String PEER_KEY = "/peer";
   public static final KeyScope EMPTY = new KeyScope(ROOT_ID, null, Collections.emptyMap(), Collections.emptyList());
 
   public KeyScope(
@@ -34,6 +39,16 @@ public record KeyScope(String id, String name, Map<String, KeyDef> keyDefinition
 
   public KeyDef get(final String key) {
     return keyDefinition.get(key);
+  }
+
+  /** Check if a scope-qualified key refers to a key scope declared on a peer map reference. */
+  public boolean isPeerKey(final String key) {
+    for (int i = key.indexOf('.'); i != -1; i = key.indexOf('.', i + 1)) {
+      if (keyDefinition.containsKey(key.substring(0, i + 1) + PEER_KEY)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   public Set<String> keySet() {

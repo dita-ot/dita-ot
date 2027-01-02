@@ -704,6 +704,26 @@ public class KeyrefParserTest {
       assertEquals(exp, toMap(act));
     }
 
+    // Regression test for #4068: key references into a peer map key scope should log DOTJ091I
+    @Test
+    void testPeerMapKeyref() throws IOException {
+      TestUtils.copy(srcDir, tempDir);
+      var keyScope = readKeyMap(Paths.get("peer-scope.ditamap"));
+      var logger = new TestUtils.CachingLogger();
+      parser.setLogger(logger);
+      var keyrefInfo = new KeyrefParser.KeyrefInfo(TOPIC_XREF, ATTRIBUTE_NAME_HREF, false, true);
+
+      parser.setKeyDefinition(keyScope);
+      for (var keyref : List.of("peer.key", "peer.inner.key", "local.nested.key", "local.key", "missing.key")) {
+        parser.processElement(fromMap(Map.of(ATTRIBUTE_NAME_KEYREF, keyref)), keyrefInfo);
+      }
+      parser.setKeyDefinition(keyScope.getChildScope("local"));
+      parser.processElement(fromMap(Map.of(ATTRIBUTE_NAME_KEYREF, "peer.key")), keyrefInfo);
+
+      var act = logger.getMessages().stream().map(m -> m.message().substring(1, 9)).toList();
+      assertEquals(List.of("DOTJ091I", "DOTJ091I", "DOTJ091I", "DOTJ047I", "DOTJ047I", "DOTJ091I"), act);
+    }
+
     static Stream<Arguments> multipleKeyrefAttributesArgs() {
       var datakeyrefFirst = new LinkedHashMap<String, String>();
       datakeyrefFirst.put(ATTRIBUTE_NAME_DATAKEYREF, ATTRIBUTE_NAME_DATA);

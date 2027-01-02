@@ -465,6 +465,11 @@ See the accompanying LICENSE file for applicable license.
     <response>Ignoring the @appid value.</response>
   </message>
 
+  <message id="DOTJ091I" type="INFO">
+    <reason>Key reference '%1' refers to a key in a peer map and was not resolved.</reason>
+    <response>Using the @href attribute as fallback if it exists.</response>
+  </message>
+
   <!-- End of Java Messages -->
 
   <!-- Start of XSL Messages -->
